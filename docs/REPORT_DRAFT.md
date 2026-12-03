@@ -357,7 +357,7 @@ reproduces the cost rows.
 | Cost per query if the free limits are exceeded (paid tier) | 1,335 input × $0.30/1M + 96 output × $2.50/1M (mean tokens per question incl. corrections, run `20261203-185049-gemini-flash-lite`; list price of Gemini 3.5 Flash-Lite on https://ai.google.dev/gemini-api/docs/pricing, read 2026-12-03)* | **$0.00064** |
 | Monthly cost for a store owner asking 20 questions/day | 20 × 30 = 600 queries × $0.00064 | **$0.38 / month** on the paid tier; $0 local or on the free tier |
 | Tokens saved by schema linking | 1,952 → 1,380 input tokens per question with vs. without linking (run `20261128-174219-qwen7b-v2`, ablation) = −29 %; × $0.30/1M | **−572 tokens, −$0.00017 per query** on a paid API |
-| Time to answer a question by hand vs. with TurkishQL | median of 9 measured questions (`data/manual_timing.csv`): manual 69 s vs. TurkishQL 2.4 s (run `20261128-174219-qwen7b-v2`, RTX 4050) → 69 / 2.4; on the RTX 4060 run `20261203-193538-local7b-rtx4060` 69 / 1.2 → 57× | **≈ 29× faster** (lower bound for the manual side, see below) |
+| Time to answer a question by hand vs. with TurkishQL | median of the 10 measured questions (`data/manual_timing.csv`): manual 109.5 s vs. TurkishQL 2.55 s (run `20261128-174219-qwen7b-v2`, RTX 4050) → 109.5 / 2.55; on the RTX 4060 run `20261203-193538-local7b-rtx4060` 109.5 / 1.2 → ≈ 90× | **≈ 43× faster** (lower bound for the manual side, see below) |
 | Unsafe queries reaching the database | write/DDL attempts blocked by the validator and the read-only authorizer (unit tests in `tests/test_core.py`) | **0** |
 | Data that leaves the business | local model: none; Gemini: question, pruned schema and real values on every query, and on the free tier the content may be used to improve Google's products (pricing page, read 2026-12-03) | **0 bytes** with the product default |
 
@@ -369,10 +369,12 @@ newest Flash-Lite model listed on the pricing page as the estimate.
 on Enter, runs each query read-only and stops the clock at the first result equal to the gold result; the person never
 sees the gold answer during timing. The team member does not normally write SQL and **had studied the reference
 queries of these questions beforehand**, so the times measure typing a known answer correctly, not working it out:
-they are a *lower bound* for a person answering by hand. 9 of 10 questions were measured (20–322 s, median 69 s,
-1–8 queries until correct); q55 was not completed: the session was interrupted (Ctrl-C) before a correct answer, after at
-least 358 s (5 min 58 s, own stopwatch); it is left out of the median, which only makes the comparison more
-conservative. TurkishQL answered 7 of these 9 correctly (q27 and q50 wrong), so the time saving applies only when the
+they are a *lower bound* for a person answering by hand. All 10 questions were measured (20–322 s, median 109.5 s,
+1–8 queries until correct; `results/20261128-174219-qwen7b-v2.gain.md`). Nine were timed on 2026-12-03; q55 was
+interrupted that day and timed again on 2026-12-04 (222 s). q50 was timed against the earlier gold label `'60+'`; the
+label was changed to the question's wording `'60 üstü'` later that day (section 5), which changes only the label text,
+not the work. TurkishQL answered 7 of the 10 correctly in this run (q27, q50 and q55 wrong); its q50 answer already
+used `'60 üstü'` and is correct against the corrected gold label (8 of 10). The time saving applies only when the
 answer is right, and the user still has to check the SQL.
 
 | id | Question | Manual (s) | Queries until correct | TurkishQL (s), run `…-qwen7b-v2` | TurkishQL correct |
@@ -385,14 +387,14 @@ answer is right, and the user still has to check the SQL.
 | q33 | Cheescake'in fiyatı kaç lira? | 38 | 1 | 1.3 | yes |
 | q38 | Son 30 günde kaç yeni müşteri kaydoldu? | 61 | 1 | 2.4 | yes |
 | q44 | Soğuk içeceklerin 2025 yılındaki aylık satış adetleri | 322 | 8 | 6.4 | yes |
-| q50 | Müşterilerin yaş gruplarına göre dağılımı | 315 | 4 | 6.3 | no |
-| q55 | En çok sipariş alan çalışan kim ve hangi şubede çalışıyor? | ≥ 358, not completed | 4+ | 4.9 | no |
+| q50 | Müşterilerin yaş gruplarına göre dağılımı | 315 | 4 | 6.3 | no (yes against the corrected gold label) |
+| q55 | En çok sipariş alan çalışan kim ve hangi şubede çalışıyor? | 222 | 6 | 4.9 | no |
 
 **What this means for the user.** A business owner who cannot write SQL gets an answer to a new Turkish question in
 1–3 s instead of minutes, at no per-query cost and without sending business data anywhere, and the answer is correct
 for 65–67 % of our test questions, 22–25 points more often than with the prompting design of our previous system.
-Even against a person who already knew the answers, TurkishQL was about 29 times faster (median); the questions that
-need joins, the business definition of *ciro* or grouping (q20, q44, q50) took the person 3–5 minutes. The SQL and the
+Even against a person who already knew the answers, TurkishQL was about 43 times faster (median); the questions that
+need joins, the business definition of *ciro* or grouping (q20, q44, q50, q55) took the person 3½–5½ minutes. The SQL and the
 result table are always shown, so a wrong answer can be noticed; section 7 discusses where the system still fails.
 
 ## 7. Limitations and Future Work
