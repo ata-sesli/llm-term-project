@@ -195,13 +195,21 @@ def build_slides(run: dict, gain: dict, team: list[dict], diagram: str = "") -> 
                f"<tr><td>Monthly ({gain['per_day']} questions/day)</td><td>{gain['monthly_queries']} × "
                f"${gain['cost_per_query']:.5f}</td><td><b>${gain['monthly_cost']:.2f}</b></td></tr>")
     else:
-        api = "<tr><td>API cost per query</td><td>tokens × price</td><td>⟨--price-in / --price-out⟩</td></tr>"
+        api = ("<tr><td>Commercial API (Gemini) cost per query</td><td>free tier of the Gemini API used for our runs "
+               "(rate-limited, no card)</td><td><b>$0</b></td></tr>")
+        gem = sorted(ROOT.glob("results/*-gemini-flash-lite.json"))
+        if gem:  # paid-tier estimate: Gemini 3.5 Flash-Lite list price, read on 2026-12-03 (USD per 1M tokens)
+            g = compute(json.loads(gem[-1].read_text(encoding="utf-8")), [], 0.30, 2.50, gain["per_day"])
+            api += (f"<tr><td>If the free limits are exceeded (paid tier)</td><td>{g['avg_prompt_tokens']:.0f} × $0.30/1M + "
+                    f"{g['avg_completion_tokens']:.0f} × $2.50/1M per query · {g['monthly_queries']} queries/month</td>"
+                    f"<td><b>${g['cost_per_query']:.5f}</b> · ${g['monthly_cost']:.2f}/month</td></tr>")
     if gain["manual"]:
-        manual = (f"<tr><td>Manual answering (median, {len(gain['manual'])} questions)</td>"
+        manual = (f"<tr><td>Manual answering (median, {len(gain['manual'])} questions; the person had studied the "
+                  "answers, so this is a lower bound)</td>"
                   f"<td>{gain['manual_median_s']:.0f} s → {gain['tool_median_s']:.1f} s</td>"
                   f"<td><b>{gain['speedup']:.0f}× faster</b></td></tr>")
     else:
-        manual = "<tr><td>Manual answering vs. TurkishQL</td><td>data/manual_timing.csv</td><td>⟨measurement⟩</td></tr>"
+        manual = ""  # no manual timing measured: the row is left out rather than estimated
 
     ft = finetune_summary()
     ft_html = ""
@@ -249,18 +257,22 @@ spreadsheet and build a pivot table.</p>
 <tr><td>DAIL-SQL – Gao et al., PVLDB 2024</td><td>Prompt representation and example selection → dynamic few-shot</td></tr>
 <tr><td>CHESS – Talaei et al., 2024</td><td>Value retrieval + schema pruning pipeline, closest to our design</td></tr>
 <tr><td>Qwen2.5-Coder – Hui et al., 2024</td><td>The open-source model we run locally</td></tr>
+<tr><td>TUR2SQL – Kanburoğlu &amp; Tek, UBMK 2023</td><td>First cross-domain Turkish Text-to-SQL dataset: Turkish needs its own handling</td></tr>
 </tbody></table></section>""",
         # 4 alternatives
         f"""<section><h2>Alternative methods — all measured</h2>
 {table(["Method", "EX strict %", "EX relaxed %", "Executable %", "p50 latency", "LLM calls / q"], alt_rows, "alt")}
 <p class="note">Same model ({e(meta['model'])}), same {meta['n_questions']} questions, same safety checks ·
 run <code>{e(meta['run_id'])}</code>. EX strict: result set identical to the gold SQL's; relaxed: extra columns allowed.</p>
-{ft_html}</section>""",
+{ft_html}
+<p class="ft"><b>Model choice (same pipeline, RTX 4060, 2026-12-03):</b> local 7B 65.0 % · local 3B 65.0 % · Gemini
+free API 71.7 % EX strict. Gemini vs 7B is not significant with TurkishQL (McNemar p = 0.22) but is with plain few-shot
+(65.0 vs 43.3 %, p = 0.004): the pipeline closes the gap → we keep the local 7B (private, $0, 1.4 s median).</p></section>""",
         # 5 architecture
         f"""<section class="arch"><h2>Technical architecture</h2><div class="cols wide"><div>{FLOW}<p class="note">Full diagram: docs/assets/architecture.png (in the report).</p></div><div>
 <h3>Model</h3>{table(["", ""], [["Name", e(meta['model'])], ["Provider", "Open source (Qwen), served by Ollama"],
                                    ["Precision", "4-bit (Q4_K_M GGUF)"], ["Runs on", "Local GPU – RTX 4050 6 GB"],
-                                   ["Alternative", "Any OpenAI-compatible API (.env)"]], "kv")}
+                                   ["Alternatives", "qwen2.5-coder:3b (local), Gemini API (measured, via .env)"]], "kv")}
 <h3>Safety layers</h3><ul><li>sqlglot AST: one read-only query, table whitelist</li>
 <li>Value validation: does the literal exist in the DB?</li><li>SQLite <code>mode=ro</code> + authorizer + timeout + row limit</li></ul>
 </div></div></section>""",
@@ -294,13 +306,13 @@ run <code>{e(meta['run_id'])}</code>. EX strict: result set identical to the gol
         # 10 AI usage
         """<section><h2>AI usage</h2>
 <table class="ai"><thead><tr><th>Tool</th><th>Used for</th><th>How it was checked</th></tr></thead><tbody>
-<tr><td>Claude Code</td><td>First version of the TurkishQL code, unit tests, Streamlit UI</td><td>Read line by line, unit tests, manual demo questions</td></tr>
-<tr><td>Claude Code</td><td>Synthetic data, 60-question test set, 24 few-shot examples</td><td>Every gold SQL executed and its result checked by hand</td></tr>
-<tr><td>Claude Code</td><td>README, architecture, report and slide drafts, candidate references</td><td>Every reference opened and verified; text rewritten by the team</td></tr>
-<tr><td>Claude Code</td><td>First evaluation runs and failure analysis</td><td>The team re-ran the evaluation itself</td></tr>
-<tr><td>Claude Code</td><td>Fine-tuning data generator, LoRA training script, Colab notebook, run comparison</td><td>Data reviewed by hand, every SQL executed, leakage filter; training and evaluation run by the team</td></tr>
-<tr><td>qwen2.5-coder:7b</td><td>SQL generation inside the application (the product itself)</td><td>Measured by execution accuracy</td></tr>
-<tr><td>Qwen2.5-Coder-7B + own LoRA</td><td>Measured alternative model (not used in the product)</td><td>Execution accuracy vs. the base model on the same server</td></tr>
+<tr><td>Claude Code</td><td>Review of the previous system; first version of the code, unit tests, Streamlit UI</td><td>Previous design re-measured as baselines; 29 unit tests incl. a 100 % oracle run; measured on the test set</td></tr>
+<tr><td>Claude Code</td><td>Synthetic data, 60-question test set, 24 few-shot examples</td><td>Every gold SQL executed and its result inspected (Akif); unit test: test set disjoint from examples</td></tr>
+<tr><td>Claude Code</td><td>README, architecture, report section 4, slide drafts, video narration, candidate references</td><td>Every reference opened on its publisher / arXiv / DOI page; section 4 compared with the code</td></tr>
+<tr><td>Claude Code</td><td>First evaluation runs, failure analysis, gain calculator</td><td>Numbers read from the result files; 7B run repeated on a second laptop (65.0 vs 66.7 %)</td></tr>
+<tr><td>Claude Code</td><td>Fine-tuning data generator, LoRA training script, Colab notebook, run comparison</td><td>Data reviewed by hand, every SQL executed, leakage filter; training and evaluation run by Akif</td></tr>
+<tr><td>Claude Code</td><td>Model-choice runs, UI screenshots, manual-timing script, reference SQL explained before the manual timing, gain section, final check against the brief</td><td>Numbers cross-checked with the result files; manual times measured by Mert Can (lower bound)</td></tr>
+<tr><td>LLMs in the system</td><td>qwen2.5-coder:7b generates the SQL (product); 3B, Gemini API (free tier) and our LoRA model measured as alternatives</td><td>Execution accuracy on the same 60 questions, McNemar test</td></tr>
 </tbody></table><p class="note">Full table: section 9 of the report. Everything AI produced counts as the team's work; every member can explain every part.</p></section>""",
     ]
     body = "\n".join(s.replace("<section", f'<section data-n="{i + 1}"', 1) for i, s in enumerate(slides))
@@ -377,7 +389,7 @@ li small { color:var(--muted); font-size:15px; }
 .teamt td { font-size:14.5px; padding:7px 8px; } .teamt td:first-child { font-weight:600; white-space:nowrap; }
 .ft { font-size:16px; margin-top:10px; background:#fbeee0; border-left:4px solid var(--accent2); padding:8px 12px;
   border-radius:4px; line-height:1.4; }
-.calc td:last-child { width:22%; } .ai td { font-size:15.5px; padding:8px 10px; }
+.calc td:last-child { width:22%; } .ai td { font-size:13.5px; padding:5px 8px; }
 .ai td:first-child { font-weight:600; white-space:nowrap; }
 """
 

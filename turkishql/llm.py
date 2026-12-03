@@ -56,7 +56,7 @@ class OpenAICompatibleModel:
         self.cfg = cfg
         self.name = model or cfg.llm_model
         self.client = OpenAI(base_url=cfg.llm_base_url, api_key=cfg.llm_api_key or "none",
-                             timeout=cfg.llm_timeout_s, max_retries=2)
+                             timeout=cfg.llm_timeout_s, max_retries=cfg.llm_max_retries)
 
     def chat(self, messages: list[dict], usage: Usage, purpose: str) -> str:
         t0 = time.perf_counter()

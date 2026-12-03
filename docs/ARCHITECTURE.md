@@ -25,8 +25,10 @@ flowchart TD
         CH --> S{{9 - Optional answer summary<br/>LLM}}
     end
 
-    G -.->|OpenAI-compatible HTTP| M[(LLM endpoint<br/>default: Ollama on localhost<br/>qwen2.5-coder:7b)]
+    G -.->|OpenAI-compatible HTTP| M[(Product LLM - local GPU<br/>Ollama on localhost<br/>qwen2.5-coder:7b · open source Apache-2.0<br/>4-bit Q4_K_M GGUF)]
     S -.-> M
+    G -.->|same interface, set in .env| GM[(Optional commercial API - cloud<br/>Google Gemini gemini-flash-lite-latest<br/>provider-managed precision<br/>measured alternative only)]
+    API[Optional REST API<br/>api.py - FastAPI] --> P
     S --> UI
     UI -->|question, SQL, result table, chart, trace| U
     RES -.->|Evaluation tab| UI
@@ -59,8 +61,10 @@ flowchart TD
 
 | Model | Provider | Precision | Where it runs | Used for |
 |---|---|---|---|---|
-| `qwen2.5-coder:7b` (default) | open-source (Alibaba Qwen), served by Ollama | 4-bit quantized GGUF (Ollama default tag) | local GPU/CPU | SQL generation, correction, summary, translation (baseline) |
-| any OpenAI-compatible model | commercial API (optional) | provider-managed | provider cloud | same roles, set in `.env` |
+| `qwen2.5-coder:7b` (default) | open-source (Alibaba Qwen, Apache-2.0), served by Ollama | 4-bit quantized GGUF (Q4_K_M, Ollama default tag) | local GPU/CPU | SQL generation, correction, summary, translation (baseline) |
+| `qwen2.5-coder:3b` | open-source (Alibaba Qwen), served by Ollama | 4-bit quantized GGUF (Q4_K_M) | local GPU | measured smaller alternative (report section 3) |
+| `gemini-flash-lite-latest` | commercial API (Google Gemini, free tier, OpenAI-compatible endpoint) | provider-managed | Google cloud | measured commercial alternative (report section 3); not the product default |
+| Qwen2.5-Coder-7B-Instruct + team LoRA adapter | open-source, adapter on the Hugging Face Hub | bf16 | vLLM on a Colab A100 | measured fine-tuning alternative (report section 3) |
 
 No embedding model is needed: linking and example retrieval are lexical and run without a GPU.
 

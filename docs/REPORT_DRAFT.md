@@ -1,10 +1,7 @@
 # TurkishQL: Turkish Natural-Language Questions to Validated SQL
 
-> **Draft for the team.** Everything marked ⟨…⟩ must be filled in by the team. Every number must come from your own
-> runs (`results/*.md`). Every reference must be opened and checked before submission (SWE015 Section 7).
-
 **Group No:** 2 · **Team:** SQLinguistics · **Topic:** 6 - Natural-Language Data Analysis (Text-to-SQL)
-**Members (name - student ID):** Ata Sesli - ⟨ID⟩; Berke Durdu - ⟨ID⟩; Akif Kul - 220901590; Gabriel Kesler - ⟨ID⟩; Mert Can Karataş - ⟨ID⟩; Mahmut Örnek - ⟨ID⟩; Büşra Ceylan - ⟨ID⟩; Aleyna Öner - ⟨ID⟩
+**Members (name - student ID):** Ata Sesli - 2309011010; Berke Durdu - 2309111017; Akif Kul - 220901590; Gabriel Kesler - 2309111041; Mert Can Karataş - 220901554; Mahmut Örnek - 220901545; Büşra Ceylan - 2309111011; Aleyna Öner - 2309111078
 **Repository:** https://github.com/ata-sesli/llm-term-project · **Video:** ⟨YouTube unlisted / Drive link⟩
 
 ---
@@ -24,7 +21,7 @@ SQL, the result table and a chart.
 **Success criteria.**
 - Execution accuracy (strict) on our 60-question Turkish test set higher than every baseline (measured: 66.7 % vs. 41.7 % for the best baseline).
 - No write operation can ever reach the database (validator + read-only connection + authorizer).
-- Median end-to-end latency below ⟨…⟩ s on the demo machine; cost per query ⟨…⟩.
+- Median end-to-end latency below 5 s on a team laptop (measured: 1.4 s on an RTX 4060 laptop, 3.0 s on an RTX 4050 laptop); cost per query $0 with the local model.
 
 **Why Turkish is hard for Text-to-SQL.** Agglutinative morphology (*şubelerimizdeki*, *kartıyla*), the dotted/dotless
 i (`LOWER('İSTANBUL')` is wrong in SQLite), users typing without Turkish characters (*nilufer subesi*), Turkish
@@ -33,28 +30,62 @@ definition.
 
 ## 2. Literature Review
 
-At least 5 sources (R4). The list below lists well-known papers on these topics. **Open every paper and check the
-authors, venue and claims before citing it.** Write 3–5 sentences per paper in your own words: what it proposes
-and how it relates to TurkishQL.
+Eleven sources, every one opened and checked (authors, venue, year) on arXiv, the ACL Anthology, the PVLDB, NeurIPS
+and ICLR proceedings pages on 2026-12-03 (R4); [11] from the ITU research portal and the authors' repository. Numbers in brackets refer to section 9.
 
-| # | Reference (verify!) | Relation to TurkishQL |
-|---|---|---|
-| 1 | Yu et al., "Spider: A Large-Scale Human-Labeled Dataset for Complex and Cross-Domain Semantic Parsing and Text-to-SQL Task", EMNLP 2018 | Defines the cross-domain Text-to-SQL task and the execution/exact-match evaluation we adapt |
-| 2 | Li et al., "Can LLM Already Serve as A Database Interface? A BIg Bench for Large-Scale Database Grounded Text-to-SQLs" (BIRD), NeurIPS 2023 Datasets & Benchmarks | Execution accuracy on realistic, dirty values and external knowledge - motivates our value linking and glossary |
-| 3 | Wang et al., "RAT-SQL: Relation-Aware Schema Encoding and Linking for Text-to-SQL Parsers", ACL 2020 | Schema linking as an explicit step |
-| 4 | Lei et al., "Re-examining the Role of Schema Linking in Text-to-SQL", EMNLP 2020 | Evidence that linking quality drives accuracy - motivates our linking ablation |
-| 5 | Pourreza & Rafiei, "DIN-SQL: Decomposed In-Context Learning of Text-to-SQL with Self-Correction", NeurIPS 2023 | Prompt decomposition + self-correction - basis of our correction loop |
-| 6 | Gao et al., "Text-to-SQL Empowered by Large Language Models: A Benchmark Evaluation" (DAIL-SQL), PVLDB 2024 | Systematic study of prompt representation and example selection - basis of our dynamic few-shot |
-| 7 | Chen et al., "Teaching Large Language Models to Self-Debug", arXiv 2023 | Execution feedback for code repair |
-| 8 | Rajkumar, Li & Bahdanau, "Evaluating the Text-to-SQL Capabilities of Large Language Models", arXiv 2022 | Zero-shot LLM baselines and prompt formats (our `zero_shot` baseline) |
-| 9 | Talaei et al., "CHESS: Contextual Harnessing for Efficient SQL Synthesis", arXiv 2024 | Entity/value retrieval + schema pruning pipeline, close to our design |
-| 10 | Hui et al., "Qwen2.5-Coder Technical Report", arXiv 2024 | The open-source model we run locally |
-| ⟨11⟩ | ⟨Search Google Scholar for Turkish Text-to-SQL datasets/work and add one if you find and verify it⟩ | Turkish-specific related work |
+**Benchmarks and the task.** Spider [1] defined cross-domain Text-to-SQL: a model must answer questions over
+databases it has never seen, and is scored by exact match and by execution of the predicted query. TurkishQL keeps
+the execution-based view (our EX strict / relaxed metrics compare result sets, not SQL strings). BIRD [2] moved the
+task closer to real business databases: large, dirty values and questions that need external knowledge such as the
+definition of a business term. These are exactly our problems (*Nilüfer Şubesi* vs *nilufer subesi*, *ciro*, *kâr*),
+which is why TurkishQL links values against the database and adds a business glossary to the prompt.
+TUR2SQL [11] is the first public cross-domain Turkish Text-to-SQL dataset (10,809 question-SQL pairs); its
+experiments show that an English-centred neural parser (SQLNet) performs poorly on Turkish while ChatGPT does much
+better. It confirms that Turkish needs its own handling and motivates our LLM-based design; we did not use the dataset
+itself because it is not about our café-chain schema.
+
+**Schema linking.** RAT-SQL [3] encodes the question and the schema jointly with relation-aware self-attention, so
+that explicit links between question words and tables/columns guide the parser. Lei et al. [4] re-examined schema
+linking on Spider and showed that it is a major source of errors and that good linking improves accuracy. TurkishQL
+does linking as an explicit, inspectable step before the LLM (Turkish synonyms, suffix-tolerant matching, value
+linking) and measures its effect with an ablation (`turkishql_no_linking`).
+
+**Prompting large language models.** Rajkumar et al. [8] showed that an LLM prompted with the database schema can
+already do zero-shot Text-to-SQL and that the way the schema is written in the prompt matters; our `zero_shot`
+baseline follows this setting with `CREATE TABLE` statements. DIN-SQL [5] decomposes the problem into sub-tasks
+(schema linking, classification, generation) and adds a self-correction step. DAIL-SQL [6] systematically compares
+question representations and example selection/organisation and selects few-shot examples by similarity to the
+question and to the expected SQL skeleton. TurkishQL takes the dynamic example selection idea from [6] (4 most similar
+examples from our bank) and the separate linking step from [5]. CHESS [9] retrieves relevant entities and values
+from the database and prunes the schema before generation, close to our value linking and pruned-schema prompt.
+
+**Error correction.** Self-Debugging [7] lets an LLM repair its own program from execution feedback without extra
+training, and reports gains on Spider among other code tasks. Our correction loop is a simple version of this idea:
+the validator's or SQLite's exact error message (and, for invented values, the closest real values) is returned to the
+model, up to two times.
+
+**Model.** The Qwen2.5-Coder technical report [10] describes the open-source code model family we run locally with
+Ollama (7B, 4-bit) and fine-tune with LoRA as an alternative method (section 3).
+
+| # | Source | Venue | Used in TurkishQL for |
+|---|---|---|---|
+| 1 | Yu et al., Spider | EMNLP 2018 | task definition, execution-based evaluation |
+| 2 | Li et al., BIRD | NeurIPS 2023 (Datasets & Benchmarks) | value linking, business glossary |
+| 3 | Wang et al., RAT-SQL | ACL 2020 | explicit schema linking |
+| 4 | Lei et al., Re-examining schema linking | EMNLP 2020 | linking ablation |
+| 5 | Pourreza & Rafiei, DIN-SQL | NeurIPS 2023 | decomposition + self-correction |
+| 6 | Gao et al., DAIL-SQL | PVLDB 17(5), 2024 | dynamic few-shot selection |
+| 7 | Chen et al., Self-Debugging | ICLR 2024 | execution-feedback repair loop |
+| 8 | Rajkumar et al., LLM Text-to-SQL evaluation | arXiv 2022 | zero-shot baseline, schema format |
+| 9 | Talaei et al., CHESS | arXiv 2024 | entity/value retrieval, schema pruning |
+| 10 | Hui et al., Qwen2.5-Coder | arXiv 2024 (technical report) | the model we run and fine-tune |
+| 11 | Kanburoğlu & Tek, TUR2SQL | UBMK 2023 (IEEE) | Turkish-specific related work |
 
 ## 3. Alternative Methods
 
-At least 3 alternatives, at least one measured (R5). All rows below are implemented and measured by
-`python -m turkishql.evaluation.run` with the same safety checks (the fine-tuning row on a different machine, see its note).
+Eight alternatives to the TurkishQL design (including two ablations) were implemented and measured (R5), all by
+`python -m turkishql.evaluation.run` with the same safety checks (the fine-tuning, 3B and Gemini rows on other hardware or
+services, see their notes).
 
 | Approach | EX strict % | EX relaxed % | p50 latency (s) | LLM calls / q | Cost / q | Privacy | Implementation effort |
 |---|---|---|---|---|---|---|---|
@@ -64,10 +95,14 @@ At least 3 alternatives, at least one measured (R5). All rows below are implemen
 | **TurkishQL** (linking + glossary + dynamic few-shot + validation + correction) | **66.7** | **78.3** | 3.05 | 1.05 | $0 (local) | data stays local | medium |
 | TurkishQL without linking (ablation) | 66.7 | 78.3 | 2.96 | 1.08 | $0 (local) | - | - |
 | TurkishQL without correction (ablation) | 63.3 | 73.3 | 2.91 | 1.0 | $0 (local) | - | - |
+| TurkishQL with `qwen2.5-coder:3b` (smaller local model)† | 65.0 | 76.7 | 0.69 | 1.03 | $0 (local) | data stays local | very low (other model tag) |
+| TurkishQL with Gemini API (`gemini-flash-lite-latest`)† | 71.7 | 86.7 | 3.21 | 1.02 | $0 free tier / paid per token | schema, values and question sent to Google | very low (3 lines in `.env`) |
 | TurkishQL + LoRA fine-tuned Qwen2.5-Coder-7B (1,285 synthetic pairs)* | 68.3 (base 66.7) | 83.3 (base 78.3) | 0.88 (A100) | 1.10 | $0 inference; ~15 min A100 training | data stays local | high (data generator + GPU) |
 
 *Measured on 2026-11-28 with `qwen2.5-coder:7b` (Q4_K_M) via Ollama on a laptop RTX 4050 6 GB, 60 questions,
-run `results/20261128-174219-qwen7b-v2`. Re-run it yourselves before submitting and use your own numbers.*
+run `results/20261128-174219-qwen7b-v2`.*
+
+*†Measured on 2026-12-03 on an RTX 4060 laptop GPU (local models) and the Gemini free tier; see "Model choice" below. On the same machine and day the 7B model scored 65.0 / 76.7 % with TurkishQL.*
 
 *\*Fine-tuning row: base and fine-tuned model measured on 2026-12-02 on the same server (Google Colab A100 40 GB,
 vLLM, bf16, adapter loaded with `--enable-lora`), runs `results/20261202-225350-base7b` and
@@ -85,12 +120,45 @@ batch 16, bf16, loss only on the SQL) in 14.7 min on one A100 40 GB (`training/t
 83.3 % relaxed vs 66.7 % / 78.3 % for the base model on the same server; 6 questions fixed, 5 broken. Adapter:
 https://huggingface.co/akifkulll/turkishql-qwen2.5-coder-7b-lora (weights are not stored in git, R8).
 
-**Model choice (Section 6).** ⟨Compare the local open-source model (Ollama, qwen2.5-coder:7b, 4-bit) with at least
-one commercial API if you have a key: run the evaluation twice with different `.env` settings and compare accuracy,
-latency, cost and privacy. A local model keeps the business data on the machine (privacy) and costs nothing per
-query; a commercial API is usually more accurate and faster but sends the schema and values to a third party.⟩
+**Model choice (Section 6): open-source local vs. commercial API, measured.** The same pipeline was run with three
+models on the same 60 questions on 2026-12-03, all through the same OpenAI-compatible client (only `.env` changes):
+two open-source models served by Ollama on one laptop GPU (NVIDIA RTX 4060 Laptop, 8 GB) and one commercial API
+(Google Gemini, free tier, model alias `gemini-flash-lite-latest`).
 
-**Justification.** ⟨Write after the commercial-model measurement: which approach wins, by how much, at what latency/cost.⟩
+| Model (where it runs) | Method | EX strict % | EX relaxed % | p50 / p95 latency (s) | Cost / query | Data leaves the machine |
+|---|---|---|---|---|---|---|
+| `qwen2.5-coder:7b`, 4-bit (local GPU) | TurkishQL | 65.0 | 76.7 | 1.43 / 4.05 | $0 | no |
+| `qwen2.5-coder:3b`, 4-bit (local GPU) | TurkishQL | 65.0 | 76.7 | 0.69 / 1.97 | $0 | no |
+| `gemini-flash-lite-latest` (Google cloud) | TurkishQL | 71.7 | 86.7 | 3.21 / 14.40* | $0 on the free tier we used (rate-limited); paid tier ≈ $0.00064 (section 6) | yes: question, pruned schema and value hints |
+| `qwen2.5-coder:7b`, 4-bit (local GPU) | few-shot | 43.3 | 51.7 | 0.93 / 2.65 | $0 | no |
+| `qwen2.5-coder:3b`, 4-bit (local GPU) | few-shot | 41.7 | 48.3 | 0.43 / 1.24 | $0 | no |
+| `gemini-flash-lite-latest` (Google cloud) | few-shot | 65.0 | 76.7 | 3.51 / 13.07* | as above | yes |
+
+Runs: `results/20261203-193538-local7b-rtx4060`, `results/20261203-193844-local3b-rtx4060`,
+`results/20261203-185049-gemini-flash-lite`; question-level comparison and McNemar tests in
+`results/model_choice_7b_vs_3b.md` and `results/model_choice_7b_vs_gemini.md`.
+*The free tier often answered HTTP 503 (overloaded); the client retried up to 8 times (`LLM_MAX_RETRIES=8`), so
+Gemini's latency includes waiting for retries. No question failed because of the API.
+
+Findings:
+- **The pipeline matters more than the model.** With plain few-shot prompting Gemini is far better than the local
+  7B model (65.0 vs 43.3 %, McNemar p = 0.004). With the TurkishQL pipeline the gap shrinks to 6.7 points
+  (71.7 vs 65.0 %; Gemini alone right on 5 questions, the 7B model alone on 1) and is not significant (p = 0.22).
+- **3B vs 7B.** The 3B model reaches the same overall accuracy as the 7B model with TurkishQL (65.0 %, 3 questions
+  won and 3 lost, p = 1.0) at half the latency, but it is weaker on hard questions (22.2 vs 33.3 %).
+- The 7B model scored 66.7 % on the team laptop (RTX 4050, 2026-11-28) and 65.0 % here (one question differs):
+  runs at temperature 0 are not bit-identical across GPUs and Ollama versions, so differences of one question
+  are noise.
+
+**Justification.** We keep the local open-source `qwen2.5-coder:7b` with the TurkishQL pipeline as the product
+default. (1) *Privacy:* a business's sales data, customer values and schema never leave its machine, while an API
+receives the question, the schema and real database values with every query. (2) *Cost:* $0 per query and no
+rate limits, versus a paid tier per token or a rate-limited free tier. (3) *Latency:* 1.4 s median locally versus
+3.2 s (p95 14 s) on the free API tier during our run. (4) *Quality:* Gemini is 6.7 points better, but the
+difference is not significant on 60 questions; the pipeline closes most of the gap that plain prompting leaves.
+We prefer the 7B over the 3B model despite equal overall accuracy because it is better on hard questions, which
+are the ones a business owner cannot answer alone, and its 1.4 s median is fast enough. A team without a GPU, or
+one that accepts sending data to a cloud provider, can switch to Gemini by changing three lines in `.env`.
 Fine-tuning gave +1.7 points strict / +5.0 relaxed, within noise on 60 questions (one net question), at the cost of
 a data generator and GPU training. We therefore keep the base model with the TurkishQL pipeline as the product;
 the pipeline moves the same model from 23–27 % (zero-shot) to 67 %, fine-tuning adds 1–2 points on top.
@@ -162,9 +230,10 @@ evaluation tab.
 
 | Model | Provider / licence | Precision | Where it runs | Role |
 |---|---|---|---|---|
-| `qwen2.5-coder:7b` (Qwen2.5-Coder-7B-Instruct) | open source (Alibaba Qwen, Apache-2.0), served by Ollama | 4-bit quantized (Q4_K_M GGUF) | locally on the team laptop (NVIDIA RTX 4050, 6 GB) | product model: SQL generation, correction, summary |
+| `qwen2.5-coder:7b` (Qwen2.5-Coder-7B-Instruct) | open source (Alibaba Qwen, Apache-2.0), served by Ollama | 4-bit quantized (Q4_K_M GGUF) | locally on the team laptops (NVIDIA RTX 4050 6 GB; RTX 4060 8 GB) | product model: SQL generation, correction, summary |
 | Qwen2.5-Coder-7B-Instruct + our LoRA adapter | open source, adapter trained by the team (`akifkulll/turkishql-qwen2.5-coder-7b-lora`) | bf16 | vLLM server on an NVIDIA A100 40 GB (Google Colab) | measured alternative (section 3), not used in the product |
-| ⟨Grok model name⟩ | commercial API (xAI) | provider-managed | xAI cloud | measured commercial alternative (section 3) |
+| `qwen2.5-coder:3b` (Qwen2.5-Coder-3B-Instruct) | open source (Alibaba Qwen), served by Ollama | 4-bit quantized (Q4_K_M GGUF) | locally (NVIDIA RTX 4060 Laptop, 8 GB) | measured smaller alternative (section 3), not used in the product |
+| `gemini-flash-lite-latest` | commercial API (Google Gemini, free tier, OpenAI-compatible endpoint) | provider-managed | Google cloud | measured commercial alternative (section 3), not used in the product |
 
 No embedding model is used: linking and example retrieval are lexical and run in milliseconds on the CPU.
 
@@ -174,8 +243,46 @@ the same application in a container.
 
 ### User interface
 
-⟨Büşra: describe the Streamlit pages (question tab, method comparison, evaluation tab, database browser), the
-charts and the "Pipeline adımları" panel; add 2–3 screenshots.⟩
+The interface is a Streamlit application (`app.py`) with a sidebar and four tabs; all labels are Turkish.
+
+- **Sidebar.** Method selector (TurkishQL, the three baselines and the two ablations, so the user can switch the
+  approach live), a toggle for the optional Turkish answer summary, eight one-click example questions, and the
+  active model, endpoint and reference date ("today" for relative dates).
+- **💬 Soru sor (ask).** A text box for a new question and a *Sorgula* button. The answer shows the question, the
+  optional Turkish summary, the generated SQL, the result table (with CSV download) and the chart chosen by
+  `charts.py` (single number → metric, time column → line chart with one line per category, category + number → bar
+  chart). Errors are shown in plain Turkish; if the LLM endpoint cannot be reached, the app says which `.env`
+  setting to check. Earlier questions of the session stay below as collapsible entries.
+- **Pipeline adımları panel.** Under every answer an expander shows what the pipeline did: total time, number of LLM
+  calls, input/output tokens and estimated cost; the linked tables and the words that matched them, the database
+  values found (marked when a typo was corrected), the glossary rules used, the few-shot examples chosen, every
+  generation attempt with its validation or SQLite error, and the full prompt sent to the LLM. This makes the
+  correction loop visible during the demo.
+- **⚖️ Yöntem karşılaştırma (compare).** Runs the same question with several methods side by side (default
+  TurkishQL, few-shot, zero-shot), each with its SQL, table, chart, time, LLM calls, repairs and tokens.
+- **📊 Değerlendirme (evaluation).** Reads any `results/*.json` run: overall table per method, a bar chart of EX
+  strict / relaxed / executable, accuracy by difficulty, and every prediction of a chosen method.
+- **🧭 Veritabanı (database).** For each of the 7 tables: Turkish description, row count, columns with type,
+  relation and synonyms, and five sample rows; below, the business glossary.
+
+![Ask tab](assets/ui_ask.png)
+
+*Figure 2. Ask tab: a new question ("Geçen ay şubelere göre ciro"), the Turkish summary, the generated SQL, the result
+table and the bar chart chosen automatically (local `qwen2.5-coder:7b`, 2026-12-03).*
+
+![Pipeline steps panel](assets/ui_pipeline.png)
+
+*Figure 3. A hard case typed without Turkish characters ("nilufer subesinde gecen ay en cok satilan 3 urun"). The
+Pipeline adımları panel shows the linked tables, the value match `branches.name = 'Nilüfer Şubesi'` found from
+"nilufer subesi", the glossary rule for *satış adedi*, the chosen few-shot examples, the attempt, 3.69 s, 2 LLM calls
+(SQL + summary) and the cost.*
+
+![Evaluation tab](assets/ui_eval.png)
+
+*Figure 4. Evaluation tab for run `20261128-174219-qwen7b-v2`: overall metrics per method, accuracy by difficulty
+and every prediction.*
+
+⟨Büşra: check the screenshots against the app and replace them if you prefer your own.⟩
 
 ## 5. Implementation and Results
 
@@ -203,18 +310,20 @@ extra columns allowed), executable rate, number of repairs, p50/p95 latency, LLM
 | translate_en | 60.0 | 37.0 | 0.0 | 31.7 |
 | zero_shot | 60.0 | 22.2 | 5.6 | 26.7 |
 
-Observations (to be rewritten by the team):
+Observations:
 - TurkishQL is +25.0 points above the static few-shot design of our previous system and +40.0 above zero-shot;
   the gap is largest on hard questions (33.3 vs 11.1 / 5.6).
 - Translating the question to English first *hurts* (−10 points vs. few-shot): translation corrupts Turkish
   values ("Nilüfer", "Kredi Kartı") that must appear literally in the SQL.
-- The correction loop adds +3.4 points; it mainly works together with value validation, whose error message lists
-  the real values (q31: hallucinated `'Eskişehir Şubesi'` → corrected).
+- The correction loop adds +3.4 points (two questions). q20: the model invented a table `cities`; the validator
+  rejected it with the list of real tables and the repaired query was correct. q31: without the loop the model
+  invented the value `'Eskişehir Şubesi'`; value validation caught it, but with no repair the answer stays wrong
+  (in the full TurkishQL run the first query for q31 was already correct).
 - Schema linking does not change overall accuracy on this small 7-table schema, but it cuts the prompt from 1,952 to
   1,380 input tokens per question (−29 %), which matters for cost with a paid API and for larger schemas.
 - About 7 of the 20 remaining strict errors are scoring artifacts, not wrong answers: extra columns (covered by EX
   relaxed), labels such as `'Q1'` vs `1` or `'60 üstü'` vs `'60+'`, first and last name concatenated.
-- **Methodology note (must stay in the report):** value validation was added after inspecting the failures of a
+- **Methodology note:** value validation was added after inspecting the failures of a
   first run on the same test set (run `20261128-172013-qwen7b-full`: TurkishQL 65.0 %). The improvement is
   therefore measured on data that influenced the design; a held-out set would give an unbiased estimate.
 - **Fine-tuning (A100 runs, TurkishQL method, base → fine-tuned):** easy 80.0 → 86.7, medium 77.8 → 74.1,
@@ -225,26 +334,61 @@ Observations (to be rewritten by the team):
   66.7 % / 78.3 % with TurkishQL; the A100 answers in 0.8 s instead of 3.0 s (p50).
 
 **Implementation details.** Python 3.11, Streamlit, sqlglot, SQLite, OpenAI-compatible client; temperature 0; max
-2 repairs; 5 s query timeout; 1000-row limit; 28 offline unit tests (`pytest`).
+2 repairs; 5 s query timeout; 1000-row limit; 29 offline unit tests (`pytest`).
 
 ## 6. Gain and Value
 
-Express in numbers and show the calculation (R7). `python -m turkishql.evaluation.gain --price-in <USD/1M> --price-out <USD/1M>`
-writes `results/<run>.gain.md` with every calculation below filled in from your run. For the manual-time row, a
-team member answers the 10 questions in `data/manual_timing.csv` by hand (DB Browser for SQLite or a spreadsheet),
-times each one and fills in `manual_seconds`, `manual_method`, `measured_by`; then run the command again. Cite the
-provider's price page (with the date you read it) for the API prices.
+Every figure below comes from our own evaluation runs on the 60-question test set; the calculation is shown next to
+each one (R7). `python -m turkishql.evaluation.gain --run <run>.json --price-in <USD/1M> --price-out <USD/1M>`
+reproduces the cost rows.
 
-Suggested measurements:
-
-| Figure | How to measure | Value |
+| Figure | Calculation | Value |
 |---|---|---|
-| Time to answer a question | Time ⟨N⟩ questions answered manually by a team member (spreadsheet export + pivot, or writing SQL) vs. with TurkishQL (`latency_ms` in results) | ⟨… min → … s⟩ |
-| Accuracy gain over the previous system | EX(TurkishQL) − EX(few_shot) on the same 60 questions | +25.0 pp (66.7 − 41.7) |
-| Answer time per question | p50 / p95 of `latency_ms` (local 7B model) | 3.0 s / 9.2 s |
-| Cost per query | tokens × provider price (`cost_usd` in results); 0 USD with the local model; with an API: 1,380 input + 75 output tokens × price | $0 local; ⟨API price⟩ |
-| Monthly cost for a store owner asking 20 questions/day | 20 × 30 × cost per query | ⟨…⟩ |
-| Unsafe queries reaching the DB | write attempts blocked by validator + authorizer (unit tests) | 0 |
+| Accuracy gain over our previous system | EX strict TurkishQL − EX strict static few-shot, same model, same 60 questions: 66.7 − 41.7 (run `20261128-174219-qwen7b-v2`, RTX 4050); 65.0 − 43.3 (run `20261203-193538-local7b-rtx4060`, RTX 4060) | **+25.0 pp / +21.7 pp** |
+| Accuracy gain over zero-shot | 66.7 − 26.7 (run `20261128-174219-qwen7b-v2`) | **+40.0 pp** |
+| Answer time per question (local 7B) | median / 95th percentile of the measured end-to-end `latency_ms` (run `20261203-193538-local7b-rtx4060`) | **1.4 s / 4.0 s** |
+| Cost per query, local model (product) | measured `cost_usd`; electricity and hardware not included | **$0** |
+| Cost per query, Gemini API as used in this project | we used the **free tier** of the Gemini API (`gemini-flash-lite-latest`, no payment method); requests are rate-limited | **$0** |
+| Cost per query if the free limits are exceeded (paid tier) | 1,335 input × $0.30/1M + 96 output × $2.50/1M (mean tokens per question incl. corrections, run `20261203-185049-gemini-flash-lite`; list price of Gemini 3.5 Flash-Lite on https://ai.google.dev/gemini-api/docs/pricing, read 2026-12-03)* | **$0.00064** |
+| Monthly cost for a store owner asking 20 questions/day | 20 × 30 = 600 queries × $0.00064 | **$0.38 / month** on the paid tier; $0 local or on the free tier |
+| Tokens saved by schema linking | 1,952 → 1,380 input tokens per question with vs. without linking (run `20261128-174219-qwen7b-v2`, ablation) = −29 %; × $0.30/1M | **−572 tokens, −$0.00017 per query** on a paid API |
+| Time to answer a question by hand vs. with TurkishQL | median of 9 measured questions (`data/manual_timing.csv`): manual 69 s vs. TurkishQL 2.4 s (run `20261128-174219-qwen7b-v2`, RTX 4050) → 69 / 2.4; on the RTX 4060 run `20261203-193538-local7b-rtx4060` 69 / 1.2 → 57× | **≈ 29× faster** (lower bound for the manual side, see below) |
+| Unsafe queries reaching the database | write/DDL attempts blocked by the validator and the read-only authorizer (unit tests in `tests/test_core.py`) | **0** |
+| Data that leaves the business | local model: none; Gemini: question, pruned schema and real values on every query, and on the free tier the content may be used to improve Google's products (pricing page, read 2026-12-03) | **0 bytes** with the product default |
+
+*The documentation does not say which model the `gemini-flash-lite-latest` alias points to; we use the price of the
+newest Flash-Lite model listed on the pricing page as the estimate.
+
+**How the manual time was measured.** One team member (Mert Can Karataş) answered 10 test questions
+(`data/manual_timing.csv`) by typing SQL into `scripts/manual_timing.py`, which shows the question, starts the clock
+on Enter, runs each query read-only and stops the clock at the first result equal to the gold result; the person never
+sees the gold answer during timing. The team member does not normally write SQL and **had studied the reference
+queries of these questions beforehand**, so the times measure typing a known answer correctly, not working it out:
+they are a *lower bound* for a person answering by hand. 9 of 10 questions were measured (20–322 s, median 69 s,
+1–8 queries until correct); q55 was not completed: the session was interrupted (Ctrl-C) before a correct answer, after at
+least 358 s (5 min 58 s, own stopwatch); it is left out of the median, which only makes the comparison more
+conservative. TurkishQL answered 7 of these 9 correctly (q27 and q50 wrong), so the time saving applies only when the
+answer is right, and the user still has to check the SQL.
+
+| id | Question | Manual (s) | Queries until correct | TurkishQL (s), run `…-qwen7b-v2` | TurkishQL correct |
+|---|---|---|---|---|---|
+| q03 | Ankara'daki şubelerin adları neler? | 20 | 1 | 1.6 | yes |
+| q08 | Ürünlerin ortalama liste fiyatı nedir? | 39 | 1 | 1.0 | yes |
+| q14 | Toplam kaç sipariş iptal edildi? | 69 | 2 | 1.5 | yes |
+| q20 | 2026 yılında şehirlere göre ciro | 203 | 3 | 11.2 | yes |
+| q27 | Çankaya şubesindeki çalışanların adları ve görevleri | 150 | 2 | 2.7 | no |
+| q33 | Cheescake'in fiyatı kaç lira? | 38 | 1 | 1.3 | yes |
+| q38 | Son 30 günde kaç yeni müşteri kaydoldu? | 61 | 1 | 2.4 | yes |
+| q44 | Soğuk içeceklerin 2025 yılındaki aylık satış adetleri | 322 | 8 | 6.4 | yes |
+| q50 | Müşterilerin yaş gruplarına göre dağılımı | 315 | 4 | 6.3 | no |
+| q55 | En çok sipariş alan çalışan kim ve hangi şubede çalışıyor? | ≥ 358, not completed | 4+ | 4.9 | no |
+
+**What this means for the user.** A business owner who cannot write SQL gets an answer to a new Turkish question in
+1–3 s instead of minutes, at no per-query cost and without sending business data anywhere, and the answer is correct
+for 65–67 % of our test questions, 22–25 points more often than with the prompting design of our previous system.
+Even against a person who already knew the answers, TurkishQL was about 29 times faster (median); the questions that
+need joins, the business definition of *ciro* or grouping (q20, q44, q50) took the person 3–5 minutes. The SQL and the
+result table are always shown, so a wrong answer can be noticed; section 7 discusses where the system still fails.
 
 ## 7. Limitations and Future Work
 
@@ -270,35 +414,68 @@ Suggested measurements:
 
 ## 8. Team and Roles
 
-Must match the shared Excel (R9). Every member owns at least one technical component.
+The table repeats the members sheet of the shared registration Excel (R9). Every member owns at least one technical
+component.
 
 | Member | Student ID | Role | Technical component owned | Report section(s) | Presentation / video part |
 |---|---|---|---|---|---|
-| Ata Sesli | ⟨ID⟩ | Team Leader / Project Manager | Pipeline & correction loop (pipeline.py), integration | Title page, 1 Problem and Scope, 8 Team and Roles | Slides 1-2, 9 · video 0:00-0:15 |
-| Berke Durdu | ⟨ID⟩ | Backend Developer | SQL validation & read-only sandbox (validator.py, db.py, api.py) | 4 Technical Architecture | Slide 5 · video 0:30-0:50 |
-| Akif Kul | 220901590 | Data Engineer | Synthetic database, schema catalog, test set (seed.py, catalog.py, data/); fine-tuning data generator, LoRA training and base-vs-fine-tuned evaluation (scripts/make_train_set.py, training/, scripts/compare_runs.py) | 3 Alternative Methods (fine-tuning), 5 Implementation (data, test set) | Slide 10 · AI usage |
-| Gabriel Kesler | ⟨ID⟩ | Model / Retrieval Engineer | Schema/value linking & few-shot retrieval (linking.py, textutil.py, prompts.py) | 3 Alternative Methods | Slide 4 |
-| Mert Can Karataş | ⟨ID⟩ | DevOps / Deployment | Model serving & deployment (llm.py, config, Ollama, Docker), cost study (gain.py) | 6 Gain and Value | Slide 8 · video 1:40-2:00 |
-| Mahmut Örnek | ⟨ID⟩ | Evaluation & Testing | Evaluation harness, baselines, unit tests (evaluation/, tests/) | 5 Results, 7 Limitations | Slide 7 |
-| Büşra Ceylan | ⟨ID⟩ | Frontend / UI Developer | Streamlit UI & charts (app.py, charts.py) | 4 UI part + demo screenshots | Slide 6 live demo · video 0:50-1:40 (recording) |
-| Aleyna Öner | ⟨ID⟩ | Research & Literature | Few-shot example bank & business glossary (data/examples.jsonl, GLOSSARY), diagram/slide export | 2 Literature Review, 9 References and AI Usage | Slide 3 · video 0:15-0:30 |
+| Ata Sesli | 2309011010 | Team Leader / Project Manager | Core TurkishQL pipeline & automatic SQL correction loop (pipeline.py); integration of all components | Title page; 1 Problem and Scope; 8 Team and Roles | Slides 1–2, 9 · Video 0:00–0:15 |
+| Berke Durdu | 2309111017 | Backend Developer | SQL safety layer: sqlglot validation (validator.py), read-only sandboxed SQLite execution (db.py), FastAPI service (api.py) | 4 Technical Architecture | Slide 5 · Video 0:30–0:50 |
+| Akif Kul | 220901590 | Data Engineer | Synthetic café-chain database, schema catalog with Turkish synonyms, 60-question test set with gold SQL (seed.py, catalog.py, data/) (also: fine-tuning data generator, LoRA training and base-vs-fine-tuned evaluation - scripts/make_train_set.py, training/, scripts/compare_runs.py) | 5 Implementation and Results – data & test set | Slide 10 (AI usage) · Video: prepares and tests the demo questions |
+| Gabriel Kesler | 2309111041 | Model / Retrieval Engineer | Turkish schema & value linking (linking.py, textutil.py); dynamic few-shot retrieval & prompt construction (prompts.py) | 3 Alternative Methods (incl. model choice) | Slide 4 · Video: writes the English narration script |
+| Mert Can Karataş | 220901554 | DevOps / Deployment | Model serving & deployment: LLM client & config, Ollama, Docker (llm.py, config.py, Dockerfile); cost & latency study (gain.py) | 6 Gain and Value | Slide 8 · Video 1:40–2:00 |
+| Mahmut Örnek | 220901545 | Evaluation & Testing | Evaluation harness (accuracy, latency, tokens, cost), baseline & ablation runs, unit tests (evaluation/, tests/) | 5 Implementation and Results – results; 7 Limitations and Future Work | Slide 7 · Video: editing, 2:00 timing check, evaluation results shown in the video |
+| Büşra Ceylan | 2309111011 | Frontend / UI Developer | Streamlit web app & automatic chart selection (app.py, charts.py) | 4 Technical Architecture – UI part & demo screenshots | Slide 6 live demo · Video 0:50–1:40 (records video) |
+| Aleyna Öner | 2309111078 | Research & Literature | Few-shot example bank & business glossary (data/examples.jsonl, GLOSSARY); architecture diagram & slide export (scripts/export_docs.py) | 2 Literature Review; 9 References and AI Usage Statement | Slide 3 · Video 0:15–0:30 |
+
 
 ## 9. References and AI Usage Statement
 
-**References.** ⟨Final, verified list in one citation style.⟩
+**References.** All checked on 2026-12-03 against the publisher or arXiv page given.
 
-**AI Usage Statement (R10).** One row per use. Complete and correct it; add every other AI use of the team.
+1. T. Yu, R. Zhang, K. Yang, et al. "Spider: A Large-Scale Human-Labeled Dataset for Complex and Cross-Domain
+   Semantic Parsing and Text-to-SQL Task." *EMNLP 2018*. https://arxiv.org/abs/1809.08887
+2. J. Li, B. Hui, G. Qu, et al. "Can LLM Already Serve as A Database Interface? A BIg Bench for Large-Scale Database
+   Grounded Text-to-SQLs." *NeurIPS 2023 (Datasets and Benchmarks)*. https://arxiv.org/abs/2305.03111
+3. B. Wang, R. Shin, X. Liu, O. Polozov, M. Richardson. "RAT-SQL: Relation-Aware Schema Encoding and Linking for
+   Text-to-SQL Parsers." *ACL 2020*. https://arxiv.org/abs/1911.04942
+4. W. Lei, W. Wang, Z. Ma, et al. "Re-examining the Role of Schema Linking in Text-to-SQL." *EMNLP 2020*,
+   pp. 6943–6954. https://aclanthology.org/2020.emnlp-main.564/
+5. M. Pourreza, D. Rafiei. "DIN-SQL: Decomposed In-Context Learning of Text-to-SQL with Self-Correction."
+   *NeurIPS 2023*. https://arxiv.org/abs/2304.11015
+6. D. Gao, H. Wang, Y. Li, et al. "Text-to-SQL Empowered by Large Language Models: A Benchmark Evaluation."
+   *PVLDB* 17(5): 1132–1145, 2024. https://doi.org/10.14778/3641204.3641221
+7. X. Chen, M. Lin, N. Schärli, D. Zhou. "Teaching Large Language Models to Self-Debug." *ICLR 2024*.
+   https://arxiv.org/abs/2304.05128
+8. N. Rajkumar, R. Li, D. Bahdanau. "Evaluating the Text-to-SQL Capabilities of Large Language Models."
+   arXiv:2204.00498, 2022. https://arxiv.org/abs/2204.00498
+9. S. Talaei, M. Pourreza, Y.-C. Chang, et al. "CHESS: Contextual Harnessing for Efficient SQL Synthesis."
+   arXiv:2405.16755, 2024. https://arxiv.org/abs/2405.16755
+10. B. Hui, J. Yang, Z. Cui, et al. "Qwen2.5-Coder Technical Report." arXiv:2409.12186, 2024.
+    https://arxiv.org/abs/2409.12186
+11. A. B. Kanburoğlu, F. B. Tek. "TUR2SQL: A Cross-Domain Turkish Dataset For Text-to-SQL." *8th International
+    Conference on Computer Science and Engineering (UBMK 2023)*, IEEE, pp. 206–211.
+    https://doi.org/10.1109/UBMK59864.2023.10286686 ⟨details taken from the ITU research portal and the authors'
+    GitHub citation; open the IEEE Xplore page once before submitting⟩
+
+Software and data: Streamlit, sqlglot, SQLite, Ollama, vLLM, Hugging Face PEFT; the database is synthetic
+(`turkishql/seed.py`), no external dataset is used.
+
+**AI Usage Statement (R10).** AI tools were used in the project as listed below, one row per use. The team member(s) column names who ran the tool (taken from the commit history); the last column states how the output was checked.
 
 | Tool | What it was used for | Part of the project | Team member(s) | How the output was checked |
 |---|---|---|---|---|
-| Claude (Claude Code) | Reviewed the previous project's backend and listed its defects | Whole repository | ⟨…⟩ | ⟨…⟩ |
-| Claude (Claude Code) | Generated the first version of the TurkishQL code: linking, validator, sandbox, pipeline, baselines, evaluation runner, Streamlit UI, unit tests | `turkishql/`, `app.py`, `tests/` | ⟨…⟩ | ⟨e.g. read line by line; 28 unit tests; manual demo questions⟩ |
-| Claude (Claude Code) | Drafted the synthetic data generator, the 60-question test set with gold SQL and the 24 few-shot examples | `turkishql/seed.py`, `data/` | ⟨…⟩ | ⟨every gold query executed and its result checked by hand⟩ |
-| Claude (Claude Code) | Drafted README, architecture description and this report skeleton, suggested candidate papers | `README.md`, `docs/` | ⟨…⟩ | ⟨every paper opened on Google Scholar/arXiv; text rewritten by the team⟩ |
-| Claude (Claude Code) | Ran the first two evaluation runs on the team laptop (Ollama, qwen2.5-coder:7b), analysed the failures, added value validation, drafted the results and failure-example text | `results/`, `turkishql/validator.py`, report sections 3, 5, 6, 7 | ⟨…⟩ | ⟨team re-ran the evaluation and used its own numbers; failures checked by hand⟩ |
-| Claude (Claude Code) | Wrote the gain/value calculator, the manual-timing template, the diagram/slide export script and the first version of the 10 slides | `turkishql/evaluation/gain.py`, `scripts/export_docs.py`, `docs/slides/`, `docs/assets/` | ⟨…⟩ | ⟨slides re-generated from the team's own run; every slide read and edited by the team⟩ |
-| ⟨tool the teammate used to check the repo against the brief⟩ | Compared the repository with the assignment brief and listed the remaining work | whole repository | ⟨…⟩ | ⟨items checked against the brief by the team⟩ |
-| Claude (Claude Code) | Drafted the fine-tuning data generator (80 templates, leakage filter), the LoRA training script, the Colab notebook and the run-comparison script; analysed base vs fine-tuned results and drafted the fine-tuning text | `scripts/make_train_set.py`, `training/`, `scripts/compare_runs.py`, `docs/FINETUNE_RESULTS.md`, report sections 3, 5, 7 | Akif Kul | Generated data reviewed by hand (samples, `data/train/report.md`), leakage thresholds tuned on per-template similarities, every SQL executed; training and evaluation run by Akif on Colab A100; numbers taken from the result files, flipped questions checked by hand |
+| Claude (Claude Code) | Reviewed the previous project's backend and listed its defects | Whole repository | Berke Durdu | Not taken on trust: the previous design was re-implemented as the `few_shot` and `translate_en` baselines and measured on the same 60 questions (41.7 % and 31.7 % EX strict, section 3) |
+| Claude (Claude Code) | Generated the first version of the TurkishQL code: linking, validator, sandbox, pipeline, baselines, evaluation runner, Streamlit UI, unit tests | `turkishql/`, `app.py`, `tests/` | Berke Durdu | 29 offline unit tests, including an "oracle" run that must score 100 % so the evaluation harness itself is tested; the whole pipeline measured on the 60-question test set (section 5) |
+| Claude (Claude Code) | Drafted the synthetic data generator, the 60-question test set with gold SQL and the 24 few-shot examples | `turkishql/seed.py`, `data/` | Berke Durdu (generation), Akif Kul (gold-query check) | Every gold query executed on the database and its result inspected by Akif Kul (section 5); fixed random seed, so the database is reproducible; a unit test checks that the test set is valid and disjoint from the few-shot examples |
+| Claude (Claude Code) | Drafted README, architecture description, this report skeleton and the presentation & video plan, suggested candidate papers | `README.md`, `docs/` | Berke Durdu | The suggested papers were not used as given: each reference was opened on its publisher / arXiv / DOI page and the list was rewritten from there (section 2, row of 3 December below); architecture description compared with the code |
+| Claude (Claude Code) | Ran the first two evaluation runs on the team laptop (Ollama, qwen2.5-coder:7b), analysed the failures, added value validation, drafted the results and failure-example text | `results/`, `turkishql/validator.py`, report sections 3, 5, 6, 7 | Berke Durdu | All numbers read from `results/*.json`; the 7B run was repeated on 3 December on a second laptop (RTX 4060) with the same settings: 65.0 % vs 66.7 % EX strict (one question differs); failure examples in section 5 checked against the stored predictions |
+| Claude (Claude Code) | Wrote the gain/value calculator, the manual-timing template, the diagram/slide export script and the first version of the 10 slides | `turkishql/evaluation/gain.py`, `scripts/export_docs.py`, `docs/slides/`, `docs/assets/` | Berke Durdu | The calculator writes every formula and input to `results/<run>.gain.md`; the section 6 figures were recomputed from those inputs; slide numbers are generated from the result files (not typed in) and every slide was viewed |
+| Claude (Claude Code) | Wrote report section 4 (technical architecture), the Windows installation note and the English narration for video 0:30–0:50 | report section 4, `README.md`, `docs/SUNUM_VE_VIDEO.md` | Berke Durdu | Installation note comes from a clean-install test on Windows (`WinError 206`); section 4 compared with the code step by step (files, limits, safety layers), again on 3 December |
+| Claude (Claude Code) | Drafted the fine-tuning data generator (80 templates, leakage filter), the LoRA training script, the Colab notebook and the run-comparison script; analysed base vs fine-tuned results and drafted the fine-tuning text; added the fine-tuning result to slide 4 and the AI rows to slide 10, and made the gain calculator skip partial runs | `scripts/make_train_set.py`, `training/`, `scripts/compare_runs.py`, `docs/FINETUNE_RESULTS.md`, `scripts/export_docs.py`, `turkishql/evaluation/gain.py`, report sections 3, 5, 7 | Akif Kul | Generated data reviewed by hand (samples, `data/train/report.md`), leakage thresholds tuned on per-template similarities, every SQL executed; training and evaluation run by Akif on Colab A100; numbers taken from the result files, flipped questions checked by hand |
 | `Qwen2.5-Coder-7B-Instruct` + own LoRA adapter (vLLM) | Alternative model measured for the report (not used in the product) | `training/`, `results/*-ft7b.*` | Akif Kul | Execution accuracy on the 60-question test set vs the base model on the same server |
+| Google Gemini API (`gemini-flash-lite-latest`, free tier) | Commercial model measured as an alternative (not used in the product) | `results/*-gemini-flash-lite.*`, report section 3 | Mert Can Karataş | Execution accuracy on the 60-question test set, same pipeline and checks as the local model |
+| `qwen2.5-coder:3b` via Ollama | Smaller local model measured as an alternative (not used in the product) | `results/*-local3b-rtx4060.*`, report section 3 | Mert Can Karataş | Execution accuracy on the 60-question test set |
+| Claude (Claude Code) | Installed Ollama, ran the 7B / 3B / Gemini evaluations, added the `LLM_MAX_RETRIES` setting, wrote the manual-timing stopwatch script, took the UI screenshots, updated the architecture diagram and drafted the model-choice and gain-and-value text; before the manual timing it explained the reference SQL of the timed questions to Mert Can, which is why the manual times are reported as a lower bound (section 6) | `turkishql/llm.py`, `turkishql/config.py`, `scripts/manual_timing.py`, `data/manual_timing.csv`, `docs/`, `results/`, report sections 3, 6 | Mert Can Karataş | Every number in the report and on slide 8 cross-checked against `results/*.json` (and recomputed with `gain.py` / `compare_runs.py`); the manual times were measured by Mert Can himself (the script only runs the clock and checks the result); screenshots taken from the running app; text read and approved by Mert Can |
 | `qwen2.5-coder:7b` via Ollama | Runtime component of the product: generates SQL, corrections, summaries | `turkishql/llm.py` | - | Measured by execution accuracy on the 60-question test set |
-| ⟨…⟩ | ⟨…⟩ | ⟨…⟩ | ⟨…⟩ | ⟨…⟩ |
+| Claude (Claude Code) | Compared the repository, report and slides with the assignment brief requirement by requirement; filled in student IDs from the team role table, checked the 10 candidate papers and found the Turkish source (TUR2SQL) via arXiv, ACL Anthology, PVLDB and NeurIPS/ICLR proceedings pages and the ITU research portal, drafted the literature review, reference list and user-interface description | `docs/REPORT_DRAFT.md` sections 2, 4 (UI), 5, 8, 9; `docs/team.csv`, `docs/slides/`, `README.md` | Mert Can Karataş | Each reference checked on its publisher / arXiv / DOI page (details copied from there, none from memory); UI description compared with the running app; every fix re-checked with the 29 unit tests, slides re-generated and viewed page by page; changes read and approved by Mert Can |

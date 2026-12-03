@@ -1,11 +1,11 @@
 id,question,manual_seconds,manual_method,measured_by,notes
-q03,Ankara'daki şubelerin adları neler?,,,,
-q08,Ürünlerin ortalama liste fiyatı nedir?,,,,
-q14,Toplam kaç sipariş iptal edildi?,,,,
-q20,2026 yılında şehirlere göre ciro,,,,
-q27,Çankaya şubesindeki çalışanların adları ve görevleri,,,,
-q33,Cheescake'in fiyatı kaç lira?,,,,
-q38,Son 30 günde kaç yeni müşteri kaydoldu?,,,,
-q44,Soğuk içeceklerin 2025 yılındaki aylık satış adetleri,,,,
-q50,"Müşterilerin yaş gruplarına (18-25, 26-40, 41-60, 60 üstü) göre dağılımı",,,,
-q55,En çok sipariş alan çalışan kim ve hangi şubede çalışıyor?,,,,
+q03,Ankara'daki şubelerin adları neler?,20,SQL typed by a team member who had studied the reference queries beforehand (lower bound),Mert Can Karataş,1 queries until correct
+q08,Ürünlerin ortalama liste fiyatı nedir?,39,SQL typed by a team member who had studied the reference queries beforehand (lower bound),Mert Can Karataş,1 queries until correct
+q14,Toplam kaç sipariş iptal edildi?,69,SQL typed by a team member who had studied the reference queries beforehand (lower bound),Mert Can Karataş,2 queries until correct
+q20,2026 yılında şehirlere göre ciro,203,SQL typed by a team member who had studied the reference queries beforehand (lower bound),Mert Can Karataş,3 queries until correct
+q27,Çankaya şubesindeki çalışanların adları ve görevleri,150,SQL typed by a team member who had studied the reference queries beforehand (lower bound),Mert Can Karataş,2 queries until correct
+q33,Cheescake'in fiyatı kaç lira?,38,SQL typed by a team member who had studied the reference queries beforehand (lower bound),Mert Can Karataş,1 queries until correct
+q38,Son 30 günde kaç yeni müşteri kaydoldu?,61,SQL typed by a team member who had studied the reference queries beforehand (lower bound),Mert Can Karataş,1 queries until correct
+q44,Soğuk içeceklerin 2025 yılındaki aylık satış adetleri,322,SQL typed by a team member who had studied the reference queries beforehand (lower bound),Mert Can Karataş,8 queries until correct
+q50,"Müşterilerin yaş gruplarına (18-25, 26-40, 41-60, 60 üstü) göre dağılımı",315,SQL typed by a team member who had studied the reference queries beforehand (lower bound),Mert Can Karataş,4 queries until correct
+q55,En çok sipariş alan çalışan kim ve hangi şubede çalışıyor?,,,Mert Can Karataş,"not completed: interrupted (Ctrl-C) before a correct answer after at least 358 s (5 min 58 s, own stopwatch); excluded from the median"

@@ -19,3 +19,7 @@ results/*.txt
 # fine-tuning outputs (weights live on the Hugging Face Hub, never in git)
 training/out/
 *.safetensors
+
+# per-provider env files (keys), e.g. .env.gemini
+.env.*
+!.env.example

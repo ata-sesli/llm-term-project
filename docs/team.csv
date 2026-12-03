@@ -1,9 +1,9 @@
 name,student_id,role,component,report_sections,talk_part
-Ata Sesli,,Team Leader / Project Manager,"Pipeline & correction loop (pipeline.py), integration","Title page, 1 Problem and Scope, 8 Team and Roles","Slides 1-2, 9 · video 0:00-0:15"
-Berke Durdu,,Backend Developer,"SQL validation & read-only sandbox (validator.py, db.py, api.py)",4 Technical Architecture,Slide 5 · video 0:30-0:50
-Akif Kul,,Data Engineer,"Synthetic database, schema catalog, test set (seed.py, catalog.py, data/)","5 Implementation (data, test set)",Slide 10 · AI usage
-Gabriel Kesler,,Model / Retrieval Engineer,"Schema/value linking & few-shot retrieval (linking.py, textutil.py, prompts.py)",3 Alternative Methods,Slide 4
-Mert Can Karataş,,DevOps / Deployment,"Model serving & deployment (llm.py, config, Ollama, Docker), cost study (gain.py)",6 Gain and Value,Slide 8 · video 1:40-2:00
-Mahmut Örnek,,Evaluation & Testing,"Evaluation harness, baselines, unit tests (evaluation/, tests/)","5 Results, 7 Limitations",Slide 7
-Büşra Ceylan,,Frontend / UI Developer,"Streamlit UI & charts (app.py, charts.py)",4 UI part + demo screenshots,Slide 6 live demo · video 0:50-1:40 (recording)
-Aleyna Öner,,Research & Literature,"Few-shot example bank & business glossary (data/examples.jsonl, GLOSSARY), diagram/slide export","2 Literature Review, 9 References and AI Usage",Slide 3 · video 0:15-0:30
+Ata Sesli,2309011010,Team Leader / Project Manager,Core TurkishQL pipeline & automatic SQL correction loop (pipeline.py); integration of all components,Title page; 1 Problem and Scope; 8 Team and Roles,"Slides 1–2, 9 · Video 0:00–0:15"
+Berke Durdu,2309111017,Backend Developer,"SQL safety layer: sqlglot validation (validator.py), read-only sandboxed SQLite execution (db.py), FastAPI service (api.py)",4 Technical Architecture,Slide 5 · Video 0:30–0:50
+Akif Kul,220901590,Data Engineer,"Synthetic café-chain database, schema catalog with Turkish synonyms, 60-question test set with gold SQL (seed.py, catalog.py, data/) (also: fine-tuning data generator, LoRA training and base-vs-fine-tuned evaluation - scripts/make_train_set.py, training/, scripts/compare_runs.py)",5 Implementation and Results – data & test set,Slide 10 (AI usage) · Video: prepares and tests the demo questions
+Gabriel Kesler,2309111041,Model / Retrieval Engineer,"Turkish schema & value linking (linking.py, textutil.py); dynamic few-shot retrieval & prompt construction (prompts.py)",3 Alternative Methods (incl. model choice),Slide 4 · Video: writes the English narration script
+Mert Can Karataş,220901554,DevOps / Deployment,"Model serving & deployment: LLM client & config, Ollama, Docker (llm.py, config.py, Dockerfile); cost & latency study (gain.py)",6 Gain and Value,Slide 8 · Video 1:40–2:00
+Mahmut Örnek,220901545,Evaluation & Testing,"Evaluation harness (accuracy, latency, tokens, cost), baseline & ablation runs, unit tests (evaluation/, tests/)",5 Implementation and Results – results; 7 Limitations and Future Work,"Slide 7 · Video: editing, 2:00 timing check, evaluation results shown in the video"
+Büşra Ceylan,2309111011,Frontend / UI Developer,"Streamlit web app & automatic chart selection (app.py, charts.py)",4 Technical Architecture – UI part & demo screenshots,Slide 6 live demo · Video 0:50–1:40 (records video)
+Aleyna Öner,2309111078,Research & Literature,"Few-shot example bank & business glossary (data/examples.jsonl, GLOSSARY); architecture diagram & slide export (scripts/export_docs.py)",2 Literature Review; 9 References and AI Usage Statement,Slide 3 · Video 0:15–0:30
