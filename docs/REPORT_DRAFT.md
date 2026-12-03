@@ -294,7 +294,11 @@ and every prediction.*
 simple, filter, aggregation, join, group by, glossary terms, relative dates, time series, superlatives, nested
 queries, comparisons, value linking, no Turkish characters, typos. Gold queries were executed and checked by Akif Kul: all 60 run on the database, results inspected, and no ties at
 a top-N cutoff (a tie would make a correct answer look wrong).
-The few-shot bank (24 examples) is disjoint from the test set (checked by a unit test).
+The few-shot bank (24 examples) is disjoint from the test set (checked by a unit test). Before the final run, Akif
+Kul compared every example with every test question (word-stem overlap of the questions and SQL-shape similarity,
+the same measures as for the fine-tuning data) and replaced two examples that nearly gave away a test answer: one
+had exactly the gold SQL of q41 (Altın members count), one differed from q21 only in `LIMIT`. The gold labels of
+q50 (`'60 üstü'`) and q59 (`'Q1'`–`'Q4'`) were aligned with the wording of the questions.
 
 **Metrics.** Execution accuracy (strict: same result multiset; row order only when the gold query orders; relaxed:
 extra columns allowed), executable rate, number of repairs, p50/p95 latency, LLM calls, tokens, cost.
@@ -322,7 +326,8 @@ Observations:
 - Schema linking does not change overall accuracy on this small 7-table schema, but it cuts the prompt from 1,952 to
   1,380 input tokens per question (−29 %), which matters for cost with a paid API and for larger schemas.
 - About 7 of the 20 remaining strict errors are scoring artifacts, not wrong answers: extra columns (covered by EX
-  relaxed), labels such as `'Q1'` vs `1` or `'60 üstü'` vs `'60+'`, first and last name concatenated.
+  relaxed), labels that did not match the question wording (`'Q1'` vs `1`, `'60 üstü'` vs `'60+'`; fixed in the gold SQL of q50
+  and q59 before the final run), first and last name concatenated.
 - **Methodology note:** value validation was added after inspecting the failures of a
   first run on the same test set (run `20261128-172013-qwen7b-full`: TurkishQL 65.0 %). The improvement is
   therefore measured on data that influenced the design; a held-out set would give an unbiased estimate.
@@ -408,6 +413,9 @@ result table are always shown, so a wrong answer can be noticed; section 7 discu
   (0.005) measures the template distribution, not real accuracy. The fine-tuned model also depends on our prompt
   (zero-shot executable rate 55 % vs 65 % for the base model) and once produced a degenerate repetition (q45), which
   the validator caught.
+- Closest training example to the test set: the training set contains "Kadıköy ve Beşiktaş şubelerinin 2025 cirosunu karşılaştır" (and the 2026 version in
+  validation). It asks for a yearly revenue total, not q51's monthly order counts, and passed the similarity filter, but
+  it names the same two branches as q51, one of the questions fine-tuning fixed.
 - 60 test questions cannot detect gains of a few points (one question = 1.7 points); several hundred are needed.
 - Future work: embedding-based example retrieval, multi-turn follow-up questions, fine-tuning with more varied,
   partly human-written questions, support for PostgreSQL/MySQL.
