@@ -1,6 +1,7 @@
 """Stopwatch for the manual baseline of report section 6 (R7): how long a PERSON needs to answer a question by hand.
 
-    python scripts/manual_timing.py
+    python scripts/manual_timing.py                 # every unmeasured question
+    python scripts/manual_timing.py --only q55      # just one question
 
 For every unmeasured row of data/manual_timing.csv it shows the question, starts the clock when you press Enter,
 runs the SQL you type (read-only sandbox) and tells you whether the result is correct, without showing the gold
@@ -76,6 +77,9 @@ def main() -> None:
         rows = list(csv.DictReader(f))
     fields = list(rows[0].keys())
     todo = [r for r in rows if not (r.get("manual_seconds") or "").strip()]
+    if "--only" in sys.argv:  # --only q55: measure just that question
+        only = sys.argv[sys.argv.index("--only") + 1]
+        todo = [r for r in todo if r["id"] == only]
     if not todo:
         print("Every question is already measured. Clear manual_seconds in the CSV to measure again.")
         return
