@@ -119,7 +119,7 @@ The fake model is never used for reported numbers.
 ## Data
 
 `turkishql/seed.py` generates a **synthetic** database of a fictional Turkish coffee & bakery chain with a fixed
-random seed: 8 branches in 7 cities, 6 categories, 35 products, 600 customers, 36 employees, ~22,500 orders and
+random seed: 8 branches in 6 cities, 6 categories, 35 products, 600 customers, 36 employees, ~22,500 orders and
 ~49,000 order lines between 2025-01-01 and 2026-11-30 (price increases, seasonality, cancellations/returns,
 discounts). No real personal data is used. The test set (`data/test_set.jsonl`) and the few-shot example bank
 (`data/examples.jsonl`) were written for this database and are disjoint.

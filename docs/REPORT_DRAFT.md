@@ -86,8 +86,9 @@ Ollama (7B, 4-bit) and fine-tune with LoRA as an alternative method (section 3).
 
 ## 3. Alternative Methods
 
-At least 3 alternatives, at least one measured (R5). All rows below are implemented and measured by
-`python -m turkishql.evaluation.run` with the same safety checks (the fine-tuning row on a different machine, see its note).
+Eight alternatives to the TurkishQL design (including two ablations) were implemented and measured (R5), all by
+`python -m turkishql.evaluation.run` with the same safety checks (the fine-tuning, 3B and Gemini rows on other hardware or
+services, see their notes).
 
 | Approach | EX strict % | EX relaxed % | p50 latency (s) | LLM calls / q | Cost / q | Privacy | Implementation effort |
 |---|---|---|---|---|---|---|---|
@@ -102,7 +103,7 @@ At least 3 alternatives, at least one measured (R5). All rows below are implemen
 | TurkishQL + LoRA fine-tuned Qwen2.5-Coder-7B (1,285 synthetic pairs)* | 68.3 (base 66.7) | 83.3 (base 78.3) | 0.88 (A100) | 1.10 | $0 inference; ~15 min A100 training | data stays local | high (data generator + GPU) |
 
 *Measured on 2026-11-28 with `qwen2.5-coder:7b` (Q4_K_M) via Ollama on a laptop RTX 4050 6 GB, 60 questions,
-run `results/20261128-174219-qwen7b-v2`. Re-run it yourselves before submitting and use your own numbers.*
+run `results/20261128-174219-qwen7b-v2`.*
 
 *†Measured on 2026-12-03 on an RTX 4060 laptop GPU (local models) and the Gemini free tier; see "Model choice" below. On the same machine and day the 7B model scored 65.0 / 76.7 % with TurkishQL.*
 
@@ -312,18 +313,20 @@ extra columns allowed), executable rate, number of repairs, p50/p95 latency, LLM
 | translate_en | 60.0 | 37.0 | 0.0 | 31.7 |
 | zero_shot | 60.0 | 22.2 | 5.6 | 26.7 |
 
-Observations (to be rewritten by the team):
+Observations:
 - TurkishQL is +25.0 points above the static few-shot design of our previous system and +40.0 above zero-shot;
   the gap is largest on hard questions (33.3 vs 11.1 / 5.6).
 - Translating the question to English first *hurts* (−10 points vs. few-shot): translation corrupts Turkish
   values ("Nilüfer", "Kredi Kartı") that must appear literally in the SQL.
-- The correction loop adds +3.4 points; it mainly works together with value validation, whose error message lists
-  the real values (q31: hallucinated `'Eskişehir Şubesi'` → corrected).
+- The correction loop adds +3.4 points (two questions). q20: the model invented a table `cities`; the validator
+  rejected it with the list of real tables and the repaired query was correct. q31: without the loop the model
+  invented the value `'Eskişehir Şubesi'`; value validation caught it, but with no repair the answer stays wrong
+  (in the full TurkishQL run the first query for q31 was already correct).
 - Schema linking does not change overall accuracy on this small 7-table schema, but it cuts the prompt from 1,952 to
   1,380 input tokens per question (−29 %), which matters for cost with a paid API and for larger schemas.
 - About 7 of the 20 remaining strict errors are scoring artifacts, not wrong answers: extra columns (covered by EX
   relaxed), labels such as `'Q1'` vs `1` or `'60 üstü'` vs `'60+'`, first and last name concatenated.
-- **Methodology note (must stay in the report):** value validation was added after inspecting the failures of a
+- **Methodology note:** value validation was added after inspecting the failures of a
   first run on the same test set (run `20261128-172013-qwen7b-full`: TurkishQL 65.0 %). The improvement is
   therefore measured on data that influenced the design; a held-out set would give an unbiased estimate.
 - **Fine-tuning (A100 runs, TurkishQL method, base → fine-tuned):** easy 80.0 → 86.7, medium 77.8 → 74.1,
@@ -334,7 +337,7 @@ Observations (to be rewritten by the team):
   66.7 % / 78.3 % with TurkishQL; the A100 answers in 0.8 s instead of 3.0 s (p50).
 
 **Implementation details.** Python 3.11, Streamlit, sqlglot, SQLite, OpenAI-compatible client; temperature 0; max
-2 repairs; 5 s query timeout; 1000-row limit; 28 offline unit tests (`pytest`).
+2 repairs; 5 s query timeout; 1000-row limit; 29 offline unit tests (`pytest`).
 
 ## 6. Gain and Value
 
@@ -414,7 +417,8 @@ result table are always shown, so a wrong answer can be noticed; section 7 discu
 
 ## 8. Team and Roles
 
-Must match the shared Excel (R9). Every member owns at least one technical component.
+The table repeats the members sheet of the shared registration Excel (R9). Every member owns at least one technical
+component.
 
 | Member | Student ID | Role | Technical component owned | Report section(s) | Presentation / video part |
 |---|---|---|---|---|---|
@@ -466,7 +470,7 @@ Software and data: Streamlit, sqlglot, SQLite, Ollama, vLLM, Hugging Face PEFT; 
 | Tool | What it was used for | Part of the project | Team member(s) | How the output was checked |
 |---|---|---|---|---|
 | Claude (Claude Code) | Reviewed the previous project's backend and listed its defects | Whole repository | ⟨…⟩ | ⟨…⟩ |
-| Claude (Claude Code) | Generated the first version of the TurkishQL code: linking, validator, sandbox, pipeline, baselines, evaluation runner, Streamlit UI, unit tests | `turkishql/`, `app.py`, `tests/` | ⟨…⟩ | ⟨e.g. read line by line; 28 unit tests; manual demo questions⟩ |
+| Claude (Claude Code) | Generated the first version of the TurkishQL code: linking, validator, sandbox, pipeline, baselines, evaluation runner, Streamlit UI, unit tests | `turkishql/`, `app.py`, `tests/` | ⟨…⟩ | ⟨e.g. read line by line; 29 unit tests; manual demo questions⟩ |
 | Claude (Claude Code) | Drafted the synthetic data generator, the 60-question test set with gold SQL and the 24 few-shot examples | `turkishql/seed.py`, `data/` | ⟨…⟩ | ⟨every gold query executed and its result checked by hand⟩ |
 | Claude (Claude Code) | Drafted README, architecture description and this report skeleton, suggested candidate papers | `README.md`, `docs/` | ⟨…⟩ | ⟨every paper opened on Google Scholar/arXiv; text rewritten by the team⟩ |
 | Claude (Claude Code) | Ran the first two evaluation runs on the team laptop (Ollama, qwen2.5-coder:7b), analysed the failures, added value validation, drafted the results and failure-example text | `results/`, `turkishql/validator.py`, report sections 3, 5, 6, 7 | ⟨…⟩ | ⟨team re-ran the evaluation and used its own numbers; failures checked by hand⟩ |
@@ -478,5 +482,5 @@ Software and data: Streamlit, sqlglot, SQLite, Ollama, vLLM, Hugging Face PEFT; 
 | `qwen2.5-coder:3b` via Ollama | Smaller local model measured as an alternative (not used in the product) | `results/*-local3b-rtx4060.*`, report section 3 | Mert Can Karataş | Execution accuracy on the 60-question test set |
 | Claude (Claude Code) | Installed Ollama, ran the 7B / 3B / Gemini evaluations, added the `LLM_MAX_RETRIES` setting, wrote the manual-timing stopwatch script, took the UI screenshots, updated the architecture diagram and drafted the model-choice text | `turkishql/llm.py`, `turkishql/config.py`, `scripts/manual_timing.py`, `docs/`, `results/` | Mert Can Karataş | ⟨e.g. numbers read from the result files; runs repeated by …; text checked by …⟩ |
 | `qwen2.5-coder:7b` via Ollama | Runtime component of the product: generates SQL, corrections, summaries | `turkishql/llm.py` | - | Measured by execution accuracy on the 60-question test set |
-| Claude (Claude Code) | Filled in student IDs from the team role table, checked the 10 candidate papers and found the Turkish source (TUR2SQL) via arXiv, ACL Anthology, PVLDB and NeurIPS/ICLR proceedings pages and the ITU research portal, drafted the literature review, reference list and user-interface description | `docs/REPORT_DRAFT.md` sections 2, 4 (UI), 8, 9; `docs/team.csv` | Mert Can Karataş | ⟨e.g. every reference link opened by the team; UI text checked against the running app⟩ |
+| Claude (Claude Code) | Compared the repository, report and slides with the assignment brief requirement by requirement; filled in student IDs from the team role table, checked the 10 candidate papers and found the Turkish source (TUR2SQL) via arXiv, ACL Anthology, PVLDB and NeurIPS/ICLR proceedings pages and the ITU research portal, drafted the literature review, reference list and user-interface description | `docs/REPORT_DRAFT.md` sections 2, 4 (UI), 8, 9; `docs/team.csv` | Mert Can Karataş | ⟨e.g. every reference link opened by the team; UI text checked against the running app⟩ |
 | ⟨…⟩ | ⟨…⟩ | ⟨…⟩ | ⟨…⟩ | ⟨…⟩ |

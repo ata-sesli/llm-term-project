@@ -264,12 +264,15 @@ spreadsheet and build a pivot table.</p>
 {table(["Method", "EX strict %", "EX relaxed %", "Executable %", "p50 latency", "LLM calls / q"], alt_rows, "alt")}
 <p class="note">Same model ({e(meta['model'])}), same {meta['n_questions']} questions, same safety checks ·
 run <code>{e(meta['run_id'])}</code>. EX strict: result set identical to the gold SQL's; relaxed: extra columns allowed.</p>
-{ft_html}</section>""",
+{ft_html}
+<p class="ft"><b>Model choice (same pipeline, RTX 4060, 2026-12-03):</b> local 7B 65.0 % · local 3B 65.0 % · Gemini
+free API 71.7 % EX strict. Gemini vs 7B is not significant with TurkishQL (McNemar p = 0.22) but is with plain few-shot
+(65.0 vs 43.3 %, p = 0.004): the pipeline closes the gap → we keep the local 7B (private, $0, 1.4 s median).</p></section>""",
         # 5 architecture
         f"""<section class="arch"><h2>Technical architecture</h2><div class="cols wide"><div>{FLOW}<p class="note">Full diagram: docs/assets/architecture.png (in the report).</p></div><div>
 <h3>Model</h3>{table(["", ""], [["Name", e(meta['model'])], ["Provider", "Open source (Qwen), served by Ollama"],
                                    ["Precision", "4-bit (Q4_K_M GGUF)"], ["Runs on", "Local GPU – RTX 4050 6 GB"],
-                                   ["Alternative", "Any OpenAI-compatible API (.env)"]], "kv")}
+                                   ["Alternatives", "qwen2.5-coder:3b (local), Gemini API (measured, via .env)"]], "kv")}
 <h3>Safety layers</h3><ul><li>sqlglot AST: one read-only query, table whitelist</li>
 <li>Value validation: does the literal exist in the DB?</li><li>SQLite <code>mode=ro</code> + authorizer + timeout + row limit</li></ul>
 </div></div></section>""",
@@ -310,6 +313,8 @@ run <code>{e(meta['run_id'])}</code>. EX strict: result set identical to the gol
 <tr><td>Claude Code</td><td>Fine-tuning data generator, LoRA training script, Colab notebook, run comparison</td><td>Data reviewed by hand, every SQL executed, leakage filter; training and evaluation run by the team</td></tr>
 <tr><td>qwen2.5-coder:7b</td><td>SQL generation inside the application (the product itself)</td><td>Measured by execution accuracy</td></tr>
 <tr><td>Qwen2.5-Coder-7B + own LoRA</td><td>Measured alternative model (not used in the product)</td><td>Execution accuracy vs. the base model on the same server</td></tr>
+<tr><td>Gemini API (free tier), qwen2.5-coder:3b</td><td>Measured alternative models for the model choice (not used in the product)</td><td>Execution accuracy on the same 60 questions, McNemar test</td></tr>
+<tr><td>Claude Code</td><td>Reference check, model-choice runs, UI screenshots, manual-timing script, gain section draft</td><td>Every reference opened; numbers read from the result files; manual times measured by a team member</td></tr>
 </tbody></table><p class="note">Full table: section 9 of the report. Everything AI produced counts as the team's work; every member can explain every part.</p></section>""",
     ]
     body = "\n".join(s.replace("<section", f'<section data-n="{i + 1}"', 1) for i, s in enumerate(slides))
