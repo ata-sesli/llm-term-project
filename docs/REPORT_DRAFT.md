@@ -109,7 +109,8 @@ in `turkishql/`.
 
 **Test set.** 60 Turkish questions with gold SQL (`data/test_set.jsonl`): 15 easy, 27 medium, 18 hard; categories:
 simple, filter, aggregation, join, group by, glossary terms, relative dates, time series, superlatives, nested
-queries, comparisons, value linking, no Turkish characters, typos. Gold queries were executed and checked by ⟨who⟩.
+queries, comparisons, value linking, no Turkish characters, typos. Gold queries were executed and checked by Akif Kul: all 60 run on the database, results inspected, and no ties at
+a top-N cutoff (a tie would make a correct answer look wrong).
 The few-shot bank (24 examples) is disjoint from the test set (checked by a unit test).
 
 **Metrics.** Execution accuracy (strict: same result multiset; row order only when the gold query orders; relaxed:

@@ -145,6 +145,18 @@ FLOW = """<div class="flow">
 </div>"""
 
 
+def finetune_summary() -> dict | None:
+    """Base vs LoRA fine-tuned model (TurkishQL method) from the latest *-base7b / *-ft7b runs, if present."""
+    out = {}
+    for key in ("base7b", "ft7b"):
+        runs = sorted(ROOT.glob(f"results/*-{key}.json"))
+        if not runs:
+            return None
+        recs = [r for r in json.loads(runs[-1].read_text(encoding="utf-8"))["records"] if r["method"] == "turkishql"]
+        out[key] = {m: 100 * sum(r[m] for r in recs) / len(recs) for m in ("ex_strict", "ex_relaxed")}
+    return out
+
+
 def build_slides(run: dict, gain: dict, team: list[dict], diagram: str = "") -> str:
     meta, S = run["meta"], run["summary"]
     ov = S["overall"]
@@ -191,6 +203,14 @@ def build_slides(run: dict, gain: dict, team: list[dict], diagram: str = "") -> 
     else:
         manual = "<tr><td>Manual answering vs. TurkishQL</td><td>data/manual_timing.csv</td><td>⟨measurement⟩</td></tr>"
 
+    ft = finetune_summary()
+    ft_html = ""
+    if ft:
+        ft_html = (f'<p class="ft"><b>Fine-tuning (LoRA, 1,285 synthetic pairs, A100):</b> base → fine-tuned with the '
+                   f'TurkishQL pipeline {ft["base7b"]["ex_strict"]:.1f} → {ft["ft7b"]["ex_strict"]:.1f} % strict, '
+                   f'{ft["base7b"]["ex_relaxed"]:.1f} → {ft["ft7b"]["ex_relaxed"]:.1f} % relaxed '
+                   '(not significant, McNemar p = 1.0) → the product keeps the base model.</p>')
+
     fail_html = ""
     if fail:
         fail_html = (f'<div class="fail"><div class="q">“{e(fail["question"])}”</div>'
@@ -234,7 +254,8 @@ spreadsheet and build a pivot table.</p>
         f"""<section><h2>Alternative methods — all measured</h2>
 {table(["Method", "EX strict %", "EX relaxed %", "Executable %", "p50 latency", "LLM calls / q"], alt_rows, "alt")}
 <p class="note">Same model ({e(meta['model'])}), same {meta['n_questions']} questions, same safety checks ·
-run <code>{e(meta['run_id'])}</code>. EX strict: result set identical to the gold SQL's; relaxed: extra columns allowed.</p></section>""",
+run <code>{e(meta['run_id'])}</code>. EX strict: result set identical to the gold SQL's; relaxed: extra columns allowed.</p>
+{ft_html}</section>""",
         # 5 architecture
         f"""<section class="arch"><h2>Technical architecture</h2><div class="cols wide"><div>{FLOW}<p class="note">Full diagram: docs/assets/architecture.png (in the report).</p></div><div>
 <h3>Model</h3>{table(["", ""], [["Name", e(meta['model'])], ["Provider", "Open source (Qwen), served by Ollama"],
@@ -277,7 +298,9 @@ run <code>{e(meta['run_id'])}</code>. EX strict: result set identical to the gol
 <tr><td>Claude Code</td><td>Synthetic data, 60-question test set, 24 few-shot examples</td><td>Every gold SQL executed and its result checked by hand</td></tr>
 <tr><td>Claude Code</td><td>README, architecture, report and slide drafts, candidate references</td><td>Every reference opened and verified; text rewritten by the team</td></tr>
 <tr><td>Claude Code</td><td>First evaluation runs and failure analysis</td><td>The team re-ran the evaluation itself</td></tr>
+<tr><td>Claude Code</td><td>Fine-tuning data generator, LoRA training script, Colab notebook, run comparison</td><td>Data reviewed by hand, every SQL executed, leakage filter; training and evaluation run by the team</td></tr>
 <tr><td>qwen2.5-coder:7b</td><td>SQL generation inside the application (the product itself)</td><td>Measured by execution accuracy</td></tr>
+<tr><td>Qwen2.5-Coder-7B + own LoRA</td><td>Measured alternative model (not used in the product)</td><td>Execution accuracy vs. the base model on the same server</td></tr>
 </tbody></table><p class="note">Full table: section 9 of the report. Everything AI produced counts as the team's work; every member can explain every part.</p></section>""",
     ]
     body = "\n".join(s.replace("<section", f'<section data-n="{i + 1}"', 1) for i, s in enumerate(slides))
@@ -352,6 +375,8 @@ li small { color:var(--muted); font-size:15px; }
 .kpis b { display:block; font-size:40px; color:var(--accent); letter-spacing:-1px; }
 .kpis span { font-size:15px; color:var(--muted); line-height:1.4; }
 .teamt td { font-size:14.5px; padding:7px 8px; } .teamt td:first-child { font-weight:600; white-space:nowrap; }
+.ft { font-size:16px; margin-top:10px; background:#fbeee0; border-left:4px solid var(--accent2); padding:8px 12px;
+  border-radius:4px; line-height:1.4; }
 .calc td:last-child { width:22%; } .ai td { font-size:15.5px; padding:8px 10px; }
 .ai td:first-child { font-weight:600; white-space:nowrap; }
 """
