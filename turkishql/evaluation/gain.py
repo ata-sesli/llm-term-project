@@ -29,8 +29,17 @@ RESULTS_DIR = ROOT_DIR / "results"
 MANUAL_CSV = ROOT_DIR / "data" / "manual_timing.csv"
 
 
+def _is_full_run(path: Path) -> bool:
+    """Product runs compare all baselines; side runs (e.g. base vs fine-tuned model) only a few methods."""
+    try:
+        methods = json.loads(path.read_text(encoding="utf-8"))["meta"]["methods"]
+    except (ValueError, KeyError):
+        return False
+    return {"turkishql", "few_shot", "zero_shot"} <= set(methods)
+
+
 def latest_run() -> Path:
-    runs = sorted(RESULTS_DIR.glob("*.json"), key=lambda p: p.stat().st_mtime)
+    runs = sorted((p for p in RESULTS_DIR.glob("*.json") if _is_full_run(p)), key=lambda p: (p.stat().st_mtime, p.name))
     if not runs:
         raise SystemExit("No results/*.json found. Run `python -m turkishql.evaluation.run` first.")
     return runs[-1]

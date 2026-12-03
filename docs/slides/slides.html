@@ -66,6 +66,8 @@ li small { color:var(--muted); font-size:15px; }
 .kpis b { display:block; font-size:40px; color:var(--accent); letter-spacing:-1px; }
 .kpis span { font-size:15px; color:var(--muted); line-height:1.4; }
 .teamt td { font-size:14.5px; padding:7px 8px; } .teamt td:first-child { font-weight:600; white-space:nowrap; }
+.ft { font-size:16px; margin-top:10px; background:#fbeee0; border-left:4px solid var(--accent2); padding:8px 12px;
+  border-radius:4px; line-height:1.4; }
 .calc td:last-child { width:22%; } .ai td { font-size:15.5px; padding:8px 10px; }
 .ai td:first-child { font-weight:600; white-space:nowrap; }
 </style></head><body><section data-n="1" class="title"><div class="kicker">SWE015 · Final Project · Topic 6 – Text-to-SQL</div>
@@ -97,7 +99,8 @@ spreadsheet and build a pivot table.</p>
 <section data-n="4"><h2>Alternative methods — all measured</h2>
 <table class="alt"><thead><tr><th>Method</th><th>EX strict %</th><th>EX relaxed %</th><th>Executable %</th><th>p50 latency</th><th>LLM calls / q</th></tr></thead><tbody><tr><td>Zero-shot</td><td><div class="bar"><span style="width:26.7%" class=""></span><b>26.7</b></div></td><td>31.7</td><td>67</td><td>2.2 s</td><td>1.00</td></tr><tr><td>Translate to English + few-shot</td><td><div class="bar"><span style="width:31.7%" class=""></span><b>31.7</b></div></td><td>41.7</td><td>68</td><td>2.7 s</td><td>2.00</td></tr><tr><td>Static few-shot (previous system)</td><td><div class="bar"><span style="width:41.7%" class=""></span><b>41.7</b></div></td><td>53.3</td><td>82</td><td>2.2 s</td><td>1.00</td></tr><tr><td>TurkishQL − correction (ablation)</td><td><div class="bar"><span style="width:63.3%" class=""></span><b>63.3</b></div></td><td>73.3</td><td>95</td><td>2.9 s</td><td>1.00</td></tr><tr><td>TurkishQL − linking (ablation)</td><td><div class="bar"><span style="width:66.7%" class="best"></span><b>66.7</b></div></td><td>78.3</td><td>100</td><td>3.0 s</td><td>1.08</td></tr><tr><td>TurkishQL</td><td><div class="bar"><span style="width:66.7%" class="best"></span><b>66.7</b></div></td><td>78.3</td><td>100</td><td>3.0 s</td><td>1.05</td></tr></tbody></table>
 <p class="note">Same model (qwen2.5-coder:7b), same 60 questions, same safety checks ·
-run <code>20261128-174219-qwen7b-v2</code>. EX strict: result set identical to the gold SQL's; relaxed: extra columns allowed.</p></section>
+run <code>20261128-174219-qwen7b-v2</code>. EX strict: result set identical to the gold SQL's; relaxed: extra columns allowed.</p>
+<p class="ft"><b>Fine-tuning (LoRA, 1,285 synthetic pairs, A100):</b> base → fine-tuned with the TurkishQL pipeline 66.7 → 68.3 % strict, 78.3 → 83.3 % relaxed (not significant, McNemar p = 1.0) → the product keeps the base model.</p></section>
 <section data-n="5" class="arch"><h2>Technical architecture</h2><div class="cols wide"><div><div class="flow">
 <div class="st user">Turkish question<small>Streamlit · app.py</small></div>
 <div class="st">1 · Schema &amp; value linking<small>synonyms · fuzzy value matching · business glossary · FK join paths</small></div>
@@ -150,5 +153,7 @@ LIMIT 1</pre><p>The model grouped by branch and product but kept a single <code>
 <tr><td>Claude Code</td><td>Synthetic data, 60-question test set, 24 few-shot examples</td><td>Every gold SQL executed and its result checked by hand</td></tr>
 <tr><td>Claude Code</td><td>README, architecture, report and slide drafts, candidate references</td><td>Every reference opened and verified; text rewritten by the team</td></tr>
 <tr><td>Claude Code</td><td>First evaluation runs and failure analysis</td><td>The team re-ran the evaluation itself</td></tr>
+<tr><td>Claude Code</td><td>Fine-tuning data generator, LoRA training script, Colab notebook, run comparison</td><td>Data reviewed by hand, every SQL executed, leakage filter; training and evaluation run by the team</td></tr>
 <tr><td>qwen2.5-coder:7b</td><td>SQL generation inside the application (the product itself)</td><td>Measured by execution accuracy</td></tr>
+<tr><td>Qwen2.5-Coder-7B + own LoRA</td><td>Measured alternative model (not used in the product)</td><td>Execution accuracy vs. the base model on the same server</td></tr>
 </tbody></table><p class="note">Full table: section 9 of the report. Everything AI produced counts as the team's work; every member can explain every part.</p></section></body></html>
