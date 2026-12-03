@@ -431,7 +431,6 @@ component.
 | Büşra Ceylan | 2309111011 | Frontend / UI Developer | Streamlit web app & automatic chart selection (app.py, charts.py) | 4 Technical Architecture – UI part & demo screenshots | Slide 6 live demo · Video 0:50–1:40 (records video) |
 | Aleyna Öner | 2309111078 | Research & Literature | Few-shot example bank & business glossary (data/examples.jsonl, GLOSSARY); architecture diagram & slide export (scripts/export_docs.py) | 2 Literature Review; 9 References and AI Usage Statement | Slide 3 · Video 0:15–0:30 |
 
-⟨Akif: add the fine-tuning work to your row in the shared Excel, or remove the "also:" part here, so the table and the Excel match exactly (R9).⟩
 
 ## 9. References and AI Usage Statement
 
