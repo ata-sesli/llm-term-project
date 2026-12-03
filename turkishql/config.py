@@ -34,6 +34,8 @@ class Settings:
     llm_temperature: float = _float("LLM_TEMPERATURE", 0.0)
     llm_max_tokens: int = _int("LLM_MAX_TOKENS", 800)
     llm_timeout_s: float = _float("LLM_TIMEOUT_S", 120.0)
+    # retries on 429/5xx (free API tiers are often overloaded); latency then includes the retries
+    llm_max_retries: int = _int("LLM_MAX_RETRIES", 2)
     # USD per 1M tokens, used only to estimate cost per query (set them for your provider)
     price_input_per_1m: float = _float("LLM_PRICE_INPUT_PER_1M", 0.0)
     price_output_per_1m: float = _float("LLM_PRICE_OUTPUT_PER_1M", 0.0)

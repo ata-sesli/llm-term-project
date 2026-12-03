@@ -43,6 +43,7 @@ With Docker instead: `docker compose up --build` (for Ollama on the host set `LL
 | `LLM_API_KEY` | API key (keep it only in `.env`, which is git-ignored) | `ollama` |
 | `LLM_MODEL` | model name | `qwen2.5-coder:7b` |
 | `LLM_PRICE_INPUT_PER_1M` / `LLM_PRICE_OUTPUT_PER_1M` | USD per 1M tokens, used for the cost-per-query metric | `0` |
+| `LLM_MAX_RETRIES` | retries on HTTP 429/5xx (free API tiers are often overloaded) | `2` |
 | `TURKISHQL_MAX_CORRECTIONS` | automatic repair attempts | `2` |
 | `TURKISHQL_REFERENCE_DATE` | "today" for relative dates ("geçen ay") | `2026-11-30` |
 
@@ -78,7 +79,9 @@ Gain and value (cost per query, monthly cost, manual vs. TurkishQL answer time),
 python -m turkishql.evaluation.gain --price-in 0.15 --price-out 0.60 --per-day 20   # prices: USD per 1M tokens
 ```
 
-It reads the latest run and `data/manual_timing.csv` (manual answer times measured by the team) and writes
+The manual times are measured by a team member with `python scripts/manual_timing.py` (shows each question, runs
+the SQL they type read-only, and stops the clock at the first correct result). The gain script
+reads the latest run and `data/manual_timing.csv` (manual answer times measured by the team) and writes
 `results/<run>.gain.md`.
 
 ## Fine-tuning (alternative method)

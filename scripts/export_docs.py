@@ -195,13 +195,21 @@ def build_slides(run: dict, gain: dict, team: list[dict], diagram: str = "") -> 
                f"<tr><td>Monthly ({gain['per_day']} questions/day)</td><td>{gain['monthly_queries']} × "
                f"${gain['cost_per_query']:.5f}</td><td><b>${gain['monthly_cost']:.2f}</b></td></tr>")
     else:
-        api = "<tr><td>API cost per query</td><td>tokens × price</td><td>⟨--price-in / --price-out⟩</td></tr>"
+        api = ("<tr><td>Commercial API (Gemini) cost per query</td><td>free tier of the Gemini API used for our runs "
+               "(rate-limited, no card)</td><td><b>$0</b></td></tr>")
+        gem = sorted(ROOT.glob("results/*-gemini-flash-lite.json"))
+        if gem:  # paid-tier estimate: Gemini 3.5 Flash-Lite list price, read on 2026-12-03 (USD per 1M tokens)
+            g = compute(json.loads(gem[-1].read_text(encoding="utf-8")), [], 0.30, 2.50, gain["per_day"])
+            api += (f"<tr><td>If the free limits are exceeded (paid tier)</td><td>{g['avg_prompt_tokens']:.0f} × $0.30/1M + "
+                    f"{g['avg_completion_tokens']:.0f} × $2.50/1M per query · {g['monthly_queries']} queries/month</td>"
+                    f"<td><b>${g['cost_per_query']:.5f}</b> · ${g['monthly_cost']:.2f}/month</td></tr>")
     if gain["manual"]:
-        manual = (f"<tr><td>Manual answering (median, {len(gain['manual'])} questions)</td>"
+        manual = (f"<tr><td>Manual answering (median, {len(gain['manual'])} questions; the person had studied the "
+                  "answers, so this is a lower bound)</td>"
                   f"<td>{gain['manual_median_s']:.0f} s → {gain['tool_median_s']:.1f} s</td>"
                   f"<td><b>{gain['speedup']:.0f}× faster</b></td></tr>")
     else:
-        manual = "<tr><td>Manual answering vs. TurkishQL</td><td>data/manual_timing.csv</td><td>⟨measurement⟩</td></tr>"
+        manual = ""  # no manual timing measured: the row is left out rather than estimated
 
     ft = finetune_summary()
     ft_html = ""
@@ -249,6 +257,7 @@ spreadsheet and build a pivot table.</p>
 <tr><td>DAIL-SQL – Gao et al., PVLDB 2024</td><td>Prompt representation and example selection → dynamic few-shot</td></tr>
 <tr><td>CHESS – Talaei et al., 2024</td><td>Value retrieval + schema pruning pipeline, closest to our design</td></tr>
 <tr><td>Qwen2.5-Coder – Hui et al., 2024</td><td>The open-source model we run locally</td></tr>
+<tr><td>TUR2SQL – Kanburoğlu &amp; Tek, UBMK 2023</td><td>First cross-domain Turkish Text-to-SQL dataset: Turkish needs its own handling</td></tr>
 </tbody></table></section>""",
         # 4 alternatives
         f"""<section><h2>Alternative methods — all measured</h2>
