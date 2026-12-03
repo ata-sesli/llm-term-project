@@ -77,6 +77,18 @@ python -m turkishql.evaluation.gain --price-in 0.15 --price-out 0.60 --per-day 2
 It reads the latest run and `data/manual_timing.csv` (manual answer times measured by the team) and writes
 `results/<run>.gain.md`.
 
+## Fine-tuning (alternative method)
+
+`Qwen2.5-Coder-7B-Instruct` was fine-tuned with LoRA on 1,285 synthetic Turkish question–SQL pairs generated from our
+database (`scripts/make_train_set.py`, output and generation report in `data/train/`; pairs similar to the test set
+are filtered out). Training: `training/train_lora.py` or the Colab notebook `training/colab_train.ipynb`
+(~15 min on an A100); setup and evaluation steps in `training/README.md`.
+
+Result on the 60-question test set with the TurkishQL pipeline, base vs fine-tuned on the same vLLM server:
+66.7 → 68.3 % EX strict, 78.3 → 83.3 % EX relaxed (not significant, McNemar p = 1.0). The product keeps the base
+model. Details: `docs/FINETUNE_RESULTS.md`. Adapter weights (not in git):
+https://huggingface.co/akifkulll/turkishql-qwen2.5-coder-7b-lora
+
 ## Report and presentation assets
 
 ```bash
@@ -124,7 +136,10 @@ turkishql/
   api.py                    optional FastAPI (`uvicorn turkishql.api:app`)
   evaluation/               metrics, evaluation runner, gain/value calculator
 scripts/export_docs.py      diagram PNG/SVG and slide PDF export
-data/                       test set, few-shot examples (database is generated here)
+scripts/make_train_set.py   fine-tuning data generator (templates, leakage filter)
+scripts/compare_runs.py     side-by-side comparison of two evaluation runs
+training/                   LoRA fine-tuning script, Colab notebook, requirements
+data/                       test set, few-shot examples, data/train/ fine-tuning set (database is generated here)
 docs/                       architecture (+ assets/), report draft, slides/, presentation & video plan, team.csv
 tests/                      unit tests
 ```

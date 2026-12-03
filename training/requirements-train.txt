@@ -1,0 +1,7 @@
+# Training environment (NVIDIA GPU, Linux or WSL2). Install PyTorch for your CUDA first:
+#   pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cu126
+transformers==4.53.2
+trl==0.19.1
+peft==0.16.0
+accelerate==1.8.1
+datasets==3.6.0

@@ -15,3 +15,7 @@ results/*.txt
 # assignment brief and exported office files
 *.docx
 *.pptx
+
+# fine-tuning outputs (weights live on the Hugging Face Hub, never in git)
+training/out/
+*.safetensors
