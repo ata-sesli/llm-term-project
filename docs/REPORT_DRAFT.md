@@ -97,9 +97,85 @@ the pipeline moves the same model from 23–27 % (zero-shot) to 67 %, fine-tunin
 
 ## 4. Technical Architecture
 
-Insert `docs/assets/architecture.png` (generated from the mermaid block in `docs/ARCHITECTURE.md` by
-`python scripts/export_docs.py`; re-run it if you change the diagram). Describe each component (table in `docs/ARCHITECTURE.md`). The diagram matches the code: every box is a file
-in `turkishql/`.
+![TurkishQL architecture](assets/architecture.png)
+
+*Figure 1. TurkishQL architecture (`docs/assets/architecture.png`, generated from `docs/ARCHITECTURE.md`). Every box
+is a file in the repository.*
+
+TurkishQL is a single Python application. The Streamlit UI calls one pipeline object; everything except the LLM
+call runs locally, without a GPU and without network access. The LLM is reached through one OpenAI-compatible HTTP
+interface (`turkishql/llm.py`), so the same code runs against local Ollama, a vLLM server or a commercial API by
+changing three lines in `.env`. A question passes through nine steps:
+
+1. **Schema linking** (`linking.py`, `catalog.py`, `textutil.py`). The catalog describes the 7 tables with Turkish
+   descriptions and synonyms (*şube, mağaza, dükkan → branches*) and a business glossary that fixes the SQL meaning
+   of *ciro*, *kâr*, *sepet ortalaması*, *satış adedi*, *sipariş sayısı* and *yaş*. Matching is Turkish-aware:
+   Turkish lowercasing (`I→ı`, `İ→i`), diacritic folding so *nilufer subesi* matches *Nilüfer Şubesi*, and
+   suffix-tolerant prefix matching (*şubelerimizdeki → şube*). Words that must not match by prefix are marked as
+   exact (*kâr* must not match *kartıyla*). Value linking compares the question with the distinct values of the
+   categorical columns, with fuzzy matching (difflib, cutoff 0.86) for typos such as *Cheescake*. The linked tables
+   are closed over the foreign-key graph (greedy Steiner tree) so that the JOIN path between them is always in the
+   prompt. If nothing matches, the full schema is used.
+2. **Dynamic few-shot selection** (`prompts.py`, `data/examples.jsonl`). The 4 most similar examples are chosen
+   from a bank of 24 question–SQL pairs by word-stem overlap plus overlap of the linked tables. The bank is disjoint
+   from the test set (checked by a unit test).
+3. **Prompt construction** (`prompts.py`). The prompt contains only the linked tables' `CREATE TABLE` statements with
+   Turkish column comments, the glossary rules that were triggered, the exact database values found in step 1, and
+   precomputed date ranges for relative expressions (*geçen ay* = 2026-10-01 .. 2026-10-31) from a fixed reference
+   date, so the model never computes dates itself.
+4. **SQL generation** (`llm.py`). One chat call at temperature 0. The client records latency, input and output tokens
+   and cost per call.
+5. **Static validation** (`validator.py`). The reply is parsed with sqlglot into an abstract syntax tree. It is
+   rejected unless it is exactly one read-only query (`SELECT`, `WITH … SELECT`, `UNION`); any write, DDL, `PRAGMA`,
+   `ATTACH` or transaction node anywhere in the tree is an error; every table must exist in the catalog (or be a CTE);
+   `date('now')` and `CURRENT_DATE` are forbidden. Finally, value validation checks every text literal compared with
+   a categorical column (`=`, `!=`, `IN`) against the database and suggests the closest real values, which catches
+   invented values such as *'Eskişehir Şubesi'* before execution.
+6. **Sandboxed execution** (`db.py`). Even a query that passed validation runs in a sandbox that does not trust the
+   validator: the SQLite file is opened read-only (`mode=ro` URI), `PRAGMA query_only` is set, and an SQLite
+   authorizer allows only `SELECT`, `READ`, `FUNCTION` and `RECURSIVE` actions and denies everything else. A progress
+   handler stops queries after 5 s and at most 1,000 rows are fetched. Two custom SQL functions, `TR_LOWER` and
+   `TR_FOLD`, give correct Turkish case-insensitive comparisons, which SQLite's `LOWER` does not.
+7. **Automatic correction** (`pipeline.py`). A validation error or an SQLite error is sent back to the LLM in the
+   same conversation with the exact error message (and, for wrong values, the suggested real values). An empty
+   result gets one extra attempt that asks the model to re-check its filters; if nothing better comes back, the empty
+   answer is kept. At most 3 generations are made per question (the first one plus up to 2 repairs).
+8. **Chart selection** (`charts.py`). A rule-based choice from the result's column types: a single number is shown as
+   a metric, a time-like first column as a line chart (one line per category if there is one), a categorical column
+   with a number as a bar chart, anything else as a table only.
+9. **Answer summary** (`prompts.py`, `llm.py`). Optional: one more LLM call writes a 1–3 sentence Turkish summary of
+   the result table.
+
+**Safety.** No write can reach the data, for two independent reasons: the validator rejects it, and the read-only
+connection with the authorizer cannot execute it even if the validator had a bug. Unit tests check that the
+validator rejects `DELETE`, `UPDATE`, `DROP`, `INSERT`, `PRAGMA`, `ATTACH` and stacked statements, and that a
+`DELETE` sent directly to the sandbox, bypassing the validator, fails and leaves the data unchanged.
+
+**Interfaces.** The Streamlit application (`app.py`) is the user interface (described below). The same pipeline is
+also available as an optional REST service (`api.py`, FastAPI): `GET /health`, `GET /methods`, `GET /schema` and
+`POST /query`, which returns the SQL, the result rows, the chart choice, every attempt with its errors, the
+linking result, timings, tokens and cost as JSON. The offline evaluation
+(`evaluation/run.py`) runs the same pipeline over the 60-question test set; its results are shown in the app's
+evaluation tab.
+
+**Models.**
+
+| Model | Provider / licence | Precision | Where it runs | Role |
+|---|---|---|---|---|
+| `qwen2.5-coder:7b` (Qwen2.5-Coder-7B-Instruct) | open source (Alibaba Qwen, Apache-2.0), served by Ollama | 4-bit quantized (Q4_K_M GGUF) | locally on the team laptop (NVIDIA RTX 4050, 6 GB) | product model: SQL generation, correction, summary |
+| Qwen2.5-Coder-7B-Instruct + our LoRA adapter | open source, adapter trained by the team (`akifkulll/turkishql-qwen2.5-coder-7b-lora`) | bf16 | vLLM server on an NVIDIA A100 40 GB (Google Colab) | measured alternative (section 3), not used in the product |
+| ⟨Grok model name⟩ | commercial API (xAI) | provider-managed | xAI cloud | measured commercial alternative (section 3) |
+
+No embedding model is used: linking and example retrieval are lexical and run in milliseconds on the CPU.
+
+**Deployment.** `pip install -r requirements.txt`, copy `.env.example` to `.env`, `streamlit run app.py`. The demo
+database is generated deterministically (fixed seed) on the first start. A `Dockerfile` and `docker-compose.yml` run
+the same application in a container.
+
+### User interface
+
+⟨Büşra: describe the Streamlit pages (question tab, method comparison, evaluation tab, database browser), the
+charts and the "Pipeline adımları" panel; add 2–3 screenshots.⟩
 
 ## 5. Implementation and Results
 

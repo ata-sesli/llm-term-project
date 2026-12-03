@@ -39,3 +39,13 @@ Gerekiyorsa metni `scripts/export_docs.py` içinde düzenleyin; PDF'i her seferi
 - [ ] `streamlit run app.py` açılıyor; ilk soruyu demo öncesi bir kez çalıştırın (model belleğe yüklensin)
 - [ ] Değerlendirme en az bir kez tam çalıştırıldı ve "Değerlendirme" sekmesinde görünüyor
 - [ ] İnternet kesilirse: yerel Ollama modeli internetsiz çalışır
+
+## Anlatım metinleri (İngilizce)
+
+### 0:30–0:50 · Architecture — Berke
+
+Ekranda: mimari diyagram (`docs/assets/architecture.png`), anlatılan adım vurgulanır. ~50 kelime; 20 sn'ye sığması için bir kez sesli prova yap.
+
+> "Schema linking first finds the right tables and the exact database values, even with typos or without Turkish
+> characters. The local Qwen model then writes the SQL. Before it runs, a validator and a read-only sandbox block
+> every write. If the query fails or returns nothing, the error goes back to the model to fix it."

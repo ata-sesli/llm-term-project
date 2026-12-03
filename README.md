@@ -29,6 +29,10 @@ streamlit run app.py          # <- the single run command, opens http://localhos
 
 The demo database (`data/turkishql.db`) is generated automatically on first start (deterministic, ~1 s).
 
+Windows: clone into a short path (e.g. `C:\dev	urkishql`). With a deep folder `pip install` can stop with
+`WinError 206` (file name too long) inside the Streamlit package; a short path or enabling Windows long paths fixes it.
+A virtual environment (`python -m venv .venv`) is recommended but not required.
+
 With Docker instead: `docker compose up --build` (for Ollama on the host set `LLM_BASE_URL=http://host.docker.internal:11434/v1` in `.env`).
 
 ### Configuration (`.env`)
