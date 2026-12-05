@@ -309,10 +309,12 @@ better than 3B on hard questions).</p></section>""",
 <table class="ai"><thead><tr><th>Tool</th><th>Used for</th><th>How it was checked</th></tr></thead><tbody>
 <tr><td>Claude Code</td><td>Review of the previous system; first version of the code, unit tests, Streamlit UI</td><td>Previous design re-measured as baselines; 29 unit tests incl. a 100 % oracle run; measured on the test set</td></tr>
 <tr><td>Claude Code</td><td>Synthetic data, 60-question test set, 24 few-shot examples</td><td>Every gold SQL executed and its result inspected (Akif); unit test: test set disjoint from examples</td></tr>
-<tr><td>Claude Code</td><td>README, architecture, report section 4, slide drafts, video narration, candidate references</td><td>Every reference opened on its publisher / arXiv / DOI page; section 4 compared with the code</td></tr>
-<tr><td>Claude Code</td><td>First evaluation runs, failure analysis, gain calculator</td><td>Numbers read from the result files; 7B run repeated on a second laptop (65.0 vs 66.7 %)</td></tr>
+<tr><td>Claude Code</td><td>README, architecture, report section 4, slide drafts, video narration and video track, candidate references</td><td>Every reference opened on its publisher / arXiv / DOI page; section 4 compared with the code</td></tr>
+<tr><td>Claude Code</td><td>Evaluation runs (first and final), failure analysis, gain calculator, report updates to the final run</td><td>Numbers read from the result files; 7B run repeated on a second laptop (65.0 vs 66.7 %)</td></tr>
 <tr><td>Claude Code</td><td>Fine-tuning data generator, LoRA training script, Colab notebook, run comparison</td><td>Data reviewed by hand, every SQL executed, leakage filter; training and evaluation run by Akif</td></tr>
 <tr><td>Claude Code</td><td>Model-choice runs, UI screenshots, manual-timing script, reference SQL explained before the manual timing, gain section, final check against the brief</td><td>Numbers cross-checked with the result files; manual times measured by Mert Can (lower bound)</td></tr>
+<tr><td>Claude Code, claude.ai</td><td>Project planning and task list (Ata); literature re-check, Spider / Lei sentences (Aleyna)</td><td>Task list approved by Ata; every reference opened by Aleyna on its publisher page</td></tr>
+<tr><td>Codex (OpenAI)</td><td>Testing the Streamlit interface with the demo questions</td><td>Results checked by Büşra in the running app</td></tr>
 <tr><td>LLMs in the system</td><td>qwen2.5-coder:7b generates the SQL (product); 3B, Gemini API (free tier) and our LoRA model measured as alternatives</td><td>Execution accuracy on the same 60 questions, McNemar test</td></tr>
 </tbody></table><p class="note">Full table: section 9 of the report. Everything AI produced counts as the team's work; every member can explain every part.</p></section>""",
     ]
