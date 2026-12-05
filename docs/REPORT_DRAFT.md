@@ -99,16 +99,16 @@ services, see their notes).
 | TurkishQL without correction (ablation) | 66.7 | 76.7 | 3.03 | 1.0 | $0 (local) | - | - |
 | TurkishQL with `qwen2.5-coder:3b` (smaller local model)† | 66.7 | 80.0 | 0.71 | 1.02 | $0 (local) | data stays local | very low (other model tag) |
 | TurkishQL with Gemini API (`gemini-flash-lite-latest`)† | 73.3 | 88.3 | 4.04 | 1.02 | $0 free tier / paid per token | schema, values and question sent to Google | very low (3 lines in `.env`) |
-| TurkishQL + LoRA fine-tuned Qwen2.5-Coder-7B (1,285 synthetic pairs)* | 68.3 (base 66.7) | 83.3 (base 78.3) | 0.88 (A100) | 1.10 | $0 inference; ~15 min A100 training | data stays local | high (data generator + GPU) |
+| TurkishQL + LoRA fine-tuned Qwen2.5-Coder-7B (1,285 synthetic pairs)* | 68.3 (base 66.7) | 83.3 (base 78.3) | 0.76 (A100) | 1.12 | $0 inference; ~15 min A100 training | data stays local | high (data generator + GPU) |
 
 *First six rows: final run of 2026-12-05 with `qwen2.5-coder:7b` (Q4_K_M) via Ollama on a laptop RTX 4050 6 GB,
 60 questions, frozen code `59b3c56`, run `results/20261205-154140-final`.*
 
 *†Measured on 2026-12-05 with the same frozen code and data on an RTX 4060 laptop GPU (local models) and the Gemini free tier; see "Model choice" below. On the same machine and day the 7B model scored 65.0 / 76.7 % with TurkishQL.*
 
-*\*Fine-tuning row: base and fine-tuned model measured on 2026-12-02 on the same server (Google Colab A100 40 GB,
-vLLM, bf16, adapter loaded with `--enable-lora`), runs `results/20261202-225350-base7b` and
-`results/20261202-225015-ft7b`; comparison in `results/finetune_comparison.md`. The difference is not significant
+*\*Fine-tuning row: base and fine-tuned model measured on 2026-12-05 with the frozen code `59b3c56` on the same
+server (Google Colab A100 80 GB, vLLM, bf16, adapter loaded with `--enable-lora`), runs
+`results/20261205-171841-a100-base7b` and `results/20261205-171533-a100-ft7b`; comparison in `results/finetune_comparison.md`. The difference is not significant
 (McNemar p = 1.0). Details: `docs/FINETUNE_RESULTS.md`.*
 
 Observations (final run, question-level differences and McNemar tests on the 60 questions):
@@ -138,7 +138,8 @@ the 60 test questions were never trained on. Each example uses the exact Turkish
 was trained with LoRA (r = 16, alpha = 32, all attention/MLP projections, lr 1e-4, 1 epoch = 81 steps, effective
 batch 16, bf16, loss only on the SQL) in 14.7 min on one A100 40 GB (`training/train_lora.py`,
 `training/colab_train.ipynb`); validation loss 0.0065 → 0.0053. Result with the TurkishQL pipeline: 68.3 % strict /
-83.3 % relaxed vs 66.7 % / 78.3 % for the base model on the same server; 6 questions fixed, 5 broken. Adapter:
+83.3 % relaxed vs 66.7 % / 78.3 % for the base model on the same server (frozen code, A100 80 GB); 5 questions
+fixed, 4 broken. Adapter:
 https://huggingface.co/akifkulll/turkishql-qwen2.5-coder-7b-lora (weights are not stored in git, R8).
 
 **Model choice (Section 6): open-source local vs. commercial API, measured.** The same pipeline was run with three
@@ -256,7 +257,7 @@ evaluation tab.
 | Model | Provider / licence | Precision | Where it runs | Role |
 |---|---|---|---|---|
 | `qwen2.5-coder:7b` (Qwen2.5-Coder-7B-Instruct) | open source (Alibaba Qwen, Apache-2.0), served by Ollama | 4-bit quantized (Q4_K_M GGUF) | locally on the team laptops (NVIDIA RTX 4050 6 GB; RTX 4060 8 GB) | product model: SQL generation, correction, summary |
-| Qwen2.5-Coder-7B-Instruct + our LoRA adapter | open source, adapter trained by the team (`akifkulll/turkishql-qwen2.5-coder-7b-lora`) | bf16 | vLLM server on an NVIDIA A100 40 GB (Google Colab) | measured alternative (section 3), not used in the product |
+| Qwen2.5-Coder-7B-Instruct + our LoRA adapter | open source, adapter trained by the team (`akifkulll/turkishql-qwen2.5-coder-7b-lora`) | bf16 | vLLM server on an NVIDIA A100 (Google Colab; trained on 40 GB, evaluated on 80 GB) | measured alternative (section 3), not used in the product |
 | `qwen2.5-coder:3b` (Qwen2.5-Coder-3B-Instruct) | open source (Alibaba Qwen), served by Ollama | 4-bit quantized (Q4_K_M GGUF) | locally (NVIDIA RTX 4060 Laptop, 8 GB) | measured smaller alternative (section 3), not used in the product |
 | `gemini-flash-lite-latest` | commercial API (Google Gemini, free tier, OpenAI-compatible endpoint) | provider-managed | Google cloud | measured commercial alternative (section 3), not used in the product |
 
@@ -377,10 +378,9 @@ Observations:
   hard 38.9 → 44.4. It fixed our business rules and phrasings (only completed orders, q34; same period last year,
   q54; exact branch names in a monthly series, q51) but over-applies template habits: `status = 'Tamamlandı'` where
   any order is meant (q48), `is_active = 1` (q18), extra columns (q35), customer city instead of branch city (q20).
-- **4-bit quantization does not hurt:** before the q50/q59 label fix, on the same data version, the laptop's 4-bit
-  model (run `20261128-174219-qwen7b-v2`) and the bf16 base model on the A100 both scored 66.7 % / 78.3 % with
-  TurkishQL; the A100 answers in 0.8 s instead of 3.0 s (p50). The fine-tuning and A100 figures were measured on
-  2026-12-02, before that fix (see section 3).
+- **4-bit quantization does not hurt:** with the same frozen code and data, the laptop's 4-bit model (final run)
+  scored 68.3 % / 80.0 % and the bf16 base model on the A100 66.7 % / 78.3 % with TurkishQL (2 questions only the
+  4-bit model gets right, 1 only the bf16 model: noise). The A100 answers in 0.67 s instead of 3.08 s (p50).
 
 **Implementation details.** Python 3.11, Streamlit, sqlglot, SQLite, OpenAI-compatible client; temperature 0; max
 2 repairs; 5 s query timeout; 1000-row limit; 29 offline unit tests (`pytest`).

@@ -92,7 +92,7 @@ are filtered out). Training: `training/train_lora.py` or the Colab notebook `tra
 (~15 min on an A100); setup and evaluation steps in `training/README.md`.
 
 Result on the 60-question test set with the TurkishQL pipeline, base vs fine-tuned on the same vLLM server:
-66.7 → 68.3 % EX strict, 78.3 → 83.3 % EX relaxed (not significant, McNemar p = 1.0). The product keeps the base
+66.7 → 68.3 % EX strict, 78.3 → 83.3 % EX relaxed (frozen code, A100; not significant, McNemar p = 1.0). The product keeps the base
 model. Details: `docs/FINETUNE_RESULTS.md`. Adapter weights (not in git):
 https://huggingface.co/akifkulll/turkishql-qwen2.5-coder-7b-lora
 
