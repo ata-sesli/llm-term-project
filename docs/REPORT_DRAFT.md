@@ -243,15 +243,19 @@ the same application in a container.
 
 ### User interface
 
-The interface is a Streamlit application (`app.py`) with a sidebar and four tabs; all labels are Turkish.
+The interface is a Streamlit application (`app.py`) with a sidebar and four tabs. The main navigation and
+user-facing controls are in Turkish; technical identifiers and some metric labels remain in English.
 
 - **Sidebar.** Method selector (TurkishQL, the three baselines and the two ablations, so the user can switch the
   approach live), a toggle for the optional Turkish answer summary, eight one-click example questions, and the
   active model, endpoint and reference date ("today" for relative dates).
 - **💬 Soru sor (ask).** A text box for a new question and a *Sorgula* button. The answer shows the question, the
   optional Turkish summary, the generated SQL, the result table (with CSV download) and the chart chosen by
-  `charts.py` (single number → metric, time column → line chart with one line per category, category + number → bar
-  chart). Errors are shown in plain Turkish; if the LLM endpoint cannot be reached, the app says which `.env`
+  `charts.py` using rules: a single numeric cell becomes a metric; suitable time-series results become line charts;
+  categorical results with numeric measures and 2–40 rows become bar charts. With one measure and an additional
+  category column, a time-series chart can show a separate line per category. If no suitable chart is found,
+  the table remains available with an explanatory caption. Errors are displayed with Turkish introductory messages
+  and technical details; if the LLM endpoint cannot be reached, the app says which `.env`
   setting to check. Earlier questions of the session stay below as collapsible entries.
 - **Pipeline adımları panel.** Under every answer an expander shows what the pipeline did: total time, number of LLM
   calls, input/output tokens and estimated cost; the linked tables and the words that matched them, the database
@@ -260,29 +264,37 @@ The interface is a Streamlit application (`app.py`) with a sidebar and four tabs
   correction loop visible during the demo.
 - **⚖️ Yöntem karşılaştırma (compare).** Runs the same question with several methods side by side (default
   TurkishQL, few-shot, zero-shot), each with its SQL, table, chart, time, LLM calls, repairs and tokens.
+  Results remain in session state across other UI interactions and are replaced when a new comparison is run.
+  SQL blocks are formatted and line-wrapped for readability; this changes only their display, not the executed SQL.
 - **📊 Değerlendirme (evaluation).** Reads any `results/*.json` run: overall table per method, a bar chart of EX
   strict / relaxed / executable, accuracy by difficulty, and every prediction of a chosen method.
 - **🧭 Veritabanı (database).** For each of the 7 tables: Turkish description, row count, columns with type,
   relation and synonyms, and five sample rows; below, the business glossary.
 
-![Ask tab](assets/ui_ask.png)
+The following screenshots were captured by Büşra Ceylan during local UI checks on 5 December 2026 with
+`qwen2.5-coder:7b`. They illustrate individual interactions, not aggregate evaluation results. Relative dates
+use the application's reference date of 30 November 2026, so "geçen ay" refers to October 2026.
 
-*Figure 2. Ask tab: a new question ("Geçen ay şubelere göre ciro"), the Turkish summary, the generated SQL, the result
-table and the bar chart chosen automatically (local `qwen2.5-coder:7b`, 2026-12-03).*
+![Question without Turkish characters, generated SQL, result table and chart](assets/ui_no_turkish_chars.png)
+
+*Figure 2. Ask tab for "nilufer subesinde gecen ay en cok satilan 3 urun", typed without Turkish characters.
+The generated SQL filters completed orders at Nilüfer Şubesi during October 2026 and sums product quantities.
+The three returned products are displayed in both the result table and the automatically selected bar chart.
+The optional Turkish summary is disabled.*
 
 ![Pipeline steps panel](assets/ui_pipeline.png)
 
-*Figure 3. A hard case typed without Turkish characters ("nilufer subesinde gecen ay en cok satilan 3 urun"). The
-Pipeline adımları panel shows the linked tables, the value match `branches.name = 'Nilüfer Şubesi'` found from
-"nilufer subesi", the glossary rule for *satış adedi*, the chosen few-shot examples, the attempt, 3.69 s, 2 LLM calls
-(SQL + summary) and the cost.*
+*Figure 3. Pipeline details for the interaction in Figure 2. The panel shows the selected tables, value matches
+for `branches.name = 'Nilüfer Şubesi'` and `branches.district = 'Nilüfer'`, the sales-quantity glossary rule,
+retrieved examples and the generated SQL. This interaction completed with one LLM call and three result rows
+on the first attempt; no automatic correction was needed. The displayed timings belong to this local demo.*
 
-![Evaluation tab](assets/ui_eval.png)
+![TurkishQL and few-shot results for the same question](assets/ui_compare.png)
 
-*Figure 4. Evaluation tab for run `20261128-174219-qwen7b-v2`: overall metrics per method, accuracy by difficulty
-and every prediction.*
-
-⟨Büşra: check the screenshots against the app and replace them if you prefer your own.⟩
+*Figure 4. Side-by-side comparison on the same question without Turkish characters. TurkishQL uses the database
+value "Nilüfer Şubesi" and returns three products, while the few-shot query is rejected by the validator for
+the unknown value "Nilufer". This is an illustrative success/failure case, not evidence of overall accuracy
+or speed superiority; aggregate comparisons are reported in the evaluation sections.*
 
 ## 5. Implementation and Results
 
