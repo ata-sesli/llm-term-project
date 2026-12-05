@@ -35,3 +35,4 @@ scripts/video/frames.txt
 scripts/video/clips.txt
 scripts/video/marks.json
 scripts/video/.pw/
+scripts/video/ses/

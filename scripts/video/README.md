@@ -14,7 +14,11 @@ cd scripts/video
 ../../.pw/Scripts/python record_demo.py     # rec/ frames + marks.json (Chrome screencast, real time)
 python build_raw.py                         # raw_demo.mp4 (real time) and the event times
 python build_video.py                       # TurkishQL_video_silent.mp4, exactly 120 s
+python mix_audio.py                         # voices from ses/<name>.* -> TurkishQL_video_final.mp4
 ```
 
 `build_video.py` cuts the demo to 50 s. Model waiting time is sped up 8x and labelled "waiting for the model (8x)" on
 screen; everything else plays at real speed (1.2–1.3x in two short parts). Segment times are at the top of the file.
+
+`mix_audio.py` places each member's recording (`ses/ata.*`, `aleyna.*`, `berke.*`, `busra.*`, `mertcan.*`) at the start
+of their slot, trims silence, normalises loudness and speeds a slightly long recording up by at most 12 %.
