@@ -23,3 +23,15 @@ training/out/
 # per-provider env files (keys), e.g. .env.gemini
 .env.*
 !.env.example
+
+# video build outputs (scripts/video)
+scripts/video/rec/
+scripts/video/slides/
+scripts/video/check*/
+scripts/video/*.mp4
+scripts/video/*.png
+scripts/video/*.jpg
+scripts/video/frames.txt
+scripts/video/clips.txt
+scripts/video/marks.json
+scripts/video/.pw/
