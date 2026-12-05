@@ -336,31 +336,36 @@ q50 (`'60 üstü'`) and q59 (`'Q1'`–`'Q4'`) were aligned with the wording of t
 **Metrics.** Execution accuracy (strict: same result multiset; row order only when the gold query orders; relaxed:
 extra columns allowed), executable rate, number of repairs, p50/p95 latency, LLM calls, tokens, cost.
 
-**Results.** Full tables: `results/20261128-174219-qwen7b-v2.md` (overall, by difficulty, by category, failures).
+**Results.** Final run of 2026-12-05: `qwen2.5-coder:7b` (Q4_K_M) via Ollama on a laptop RTX 4050 6 GB, frozen code
+and data `59b3c56`, all 6 methods on the 60 questions. Full tables (overall, by difficulty, by category, every
+failure): `results/20261205-154140-final.md`.
 
-| Method | Easy (n=15) | Medium (n=27) | Hard (n=18) | Overall EX strict |
-|---|---|---|---|---|
-| TurkishQL | 80.0 | 81.5 | 33.3 | 66.7 |
-| TurkishQL − correction | 80.0 | 74.1 | 33.3 | 63.3 |
-| TurkishQL − linking | 86.7 | 77.8 | 33.3 | 66.7 |
-| few_shot | 73.3 | 44.4 | 11.1 | 41.7 |
-| translate_en | 60.0 | 37.0 | 0.0 | 31.7 |
-| zero_shot | 60.0 | 22.2 | 5.6 | 26.7 |
+| Method | Easy (n=15) | Medium (n=27) | Hard (n=18) | Overall EX strict | EX relaxed | Executable |
+|---|---|---|---|---|---|---|
+| TurkishQL | 80.0 | 77.8 | 44.4 | 68.3 | 80.0 | 100.0 |
+| TurkishQL − correction | 80.0 | 74.1 | 44.4 | 66.7 | 76.7 | 95.0 |
+| TurkishQL − linking | 86.7 | 74.1 | 44.4 | 68.3 | 81.7 | 100.0 |
+| few_shot | 73.3 | 44.4 | 16.7 | 43.3 | 55.0 | 81.7 |
+| translate_en | 60.0 | 37.0 | 0.0 | 31.7 | 41.7 | 68.3 |
+| zero_shot | 60.0 | 22.2 | 5.6 | 26.7 | 31.7 | 66.7 |
 
 Observations:
-- TurkishQL is +25.0 points above the static few-shot design of our previous system and +40.0 above zero-shot;
-  the gap is largest on hard questions (33.3 vs 11.1 / 5.6).
-- Translating the question to English first *hurts* (−10 points vs. few-shot): translation corrupts Turkish
-  values ("Nilüfer", "Kredi Kartı") that must appear literally in the SQL.
-- The correction loop adds +3.4 points (two questions). q20: the model invented a table `cities`; the validator
-  rejected it with the list of real tables and the repaired query was correct. q31: without the loop the model
-  invented the value `'Eskişehir Şubesi'`; value validation caught it, but with no repair the answer stays wrong
-  (in the full TurkishQL run the first query for q31 was already correct).
-- Schema linking does not change overall accuracy on this small 7-table schema, but it cuts the prompt from 1,952 to
-  1,380 input tokens per question (−29 %), which matters for cost with a paid API and for larger schemas.
-- About 7 of the 20 remaining strict errors are scoring artifacts, not wrong answers: extra columns (covered by EX
-  relaxed), labels that did not match the question wording (`'Q1'` vs `1`, `'60 üstü'` vs `'60+'`; fixed in the gold SQL of q50
-  and q59 before the final run), first and last name concatenated.
+- TurkishQL is +25.0 points above the static few-shot design of our previous system (16 questions only TurkishQL
+  answers correctly, 1 only few-shot) and +41.6 above zero-shot; the gap is largest on hard questions (44.4 vs 16.7 /
+  5.6). Every TurkishQL query ran (executable 100 %), against 81.7 % for few-shot and 66.7 % for zero-shot.
+- Translating the question to English first *hurts* (−11.6 points vs. few-shot; 9 questions lost, 2 gained):
+  translation corrupts Turkish values ("Nilüfer", "Kredi Kartı") that must appear literally in the SQL.
+- The correction loop mostly keeps queries runnable: without it 3 queries fail to execute (q20, q31, q52); with it
+  all run. Its accuracy effect is one question (q31, +1.6 points): without the loop the first query used the
+  non-existent value `'Eskişehir Şubesi'`, which value validation rejected but could not repair; in the full run the
+  first query for q31 was already correct. The three queries repaired in the full run (q20, q52, q56) ran after
+  repair, but none became correct under the strict metric (q52 is correct under the relaxed one).
+- Schema linking does not change overall accuracy on this small 7-table schema (68.3 % with and without; each
+  variant wins two questions), but it cuts the prompt from 1,962 to 1,392 input tokens per question (−29 %), which
+  matters for cost with a paid API and for larger schemas.
+- 9 of the 19 remaining strict errors are scoring artifacts, not wrong answers: 7 return the right rows with extra
+  columns (q05, q10, q26, q42, q43, q52, q58; counted by EX relaxed) and 2 concatenate first and last name (q27, q55).
+  After the gold labels of q50 and q59 were aligned with the question wording, both are answered correctly.
 - **Methodology note:** value validation was added after inspecting the failures of a
   first run on the same test set (run `20261128-172013-qwen7b-full`: TurkishQL 65.0 %). The improvement is
   therefore measured on data that influenced the design; a held-out set would give an unbiased estimate.
@@ -368,8 +373,10 @@ Observations:
   hard 38.9 → 44.4. It fixed our business rules and phrasings (only completed orders, q34; same period last year,
   q54; exact branch names in a monthly series, q51) but over-applies template habits: `status = 'Tamamlandı'` where
   any order is meant (q48), `is_active = 1` (q18), extra columns (q35), customer city instead of branch city (q20).
-- **4-bit quantization does not hurt:** the laptop's 4-bit model and the bf16 base model on the A100 both score
-  66.7 % / 78.3 % with TurkishQL; the A100 answers in 0.8 s instead of 3.0 s (p50).
+- **4-bit quantization does not hurt:** before the q50/q59 label fix, on the same data version, the laptop's 4-bit
+  model (run `20261128-174219-qwen7b-v2`) and the bf16 base model on the A100 both scored 66.7 % / 78.3 % with
+  TurkishQL; the A100 answers in 0.8 s instead of 3.0 s (p50). The fine-tuning and A100 figures were measured on
+  2026-12-02, before that fix (see section 3).
 
 **Implementation details.** Python 3.11, Streamlit, sqlglot, SQLite, OpenAI-compatible client; temperature 0; max
 2 repairs; 5 s query timeout; 1000-row limit; 29 offline unit tests (`pytest`).
@@ -435,14 +442,18 @@ result table are always shown, so a wrong answer can be noticed; section 7 discu
 - Synthetic data and a single schema; accuracy on real, messier databases is likely lower.
 - Lexical linking can link a value to the wrong column (e.g. "Bursa" is both a branch city and a customer city);
   the LLM must choose.
+- Known schema-linking gaps (not fixed, code frozen for the final run): the word "harcama" (spending) is not a
+  glossary trigger; a misspelled category or product name does not bring its table into the prompt; "en çok maaş
+  alan kasiyer" does not link the branches table. Future fix: more glossary triggers, fuzzy matching on table
+  synonyms, and a role-to-branch join hint.
 - The correction loop can "repair" a correct empty result into a wrong one.
 - Relative dates rely on a fixed reference date.
-- **Failure example 1 (q53, "Her şubede en çok satılan ürün hangisi?").** The model grouped by branch and product
-  but kept `ORDER BY ... LIMIT 1`, returning one row for the whole chain instead of one per branch (gold uses
+- **Failure example 1 (q53, "Her şubede en çok satılan ürün hangisi?"; still wrong in the final run).** The model
+  grouped by branch and product but kept `ORDER BY ... LIMIT 1`, returning one row for the whole chain instead of one per branch (gold uses
   `RANK() OVER (PARTITION BY branch_id ...)`). Per-group top-k is beyond what the 7B model does reliably.
 - **Failure example 2 (live demo, "Kadıköy ve Beşiktaş şubelerinin 2026 aylık cirosu").** The model read "aylık"
   as "this month" and returned November 2026 only, instead of a month-by-month series.
-- Other failures: "same period of the year" ignored (q54), zero rows not produced without a LEFT JOIN (q56),
+- Other failures (still wrong in the final run): "same period of the year" ignored (q54), zero rows not produced without a LEFT JOIN (q56),
   "average items per order" computed as average quantity (q36).
 - Fine-tuning data is template-generated, so the model copies template habits (see section 5). Its validation loss
   (0.005) measures the template distribution, not real accuracy. The fine-tuned model also depends on our prompt
