@@ -19,7 +19,7 @@ SQLite query, validates and executes it safely, repairs it automatically on fail
 SQL, the result table and a chart.
 
 **Success criteria.**
-- Execution accuracy (strict) on our 60-question Turkish test set higher than every baseline (measured: 66.7 % vs. 41.7 % for the best baseline).
+- Execution accuracy (strict) on our 60-question Turkish test set higher than every baseline (measured: 68.3 % vs. 43.3 % for the best baseline, final run `results/20261205-154140-final`).
 - No write operation can ever reach the database (validator + read-only connection + authorizer).
 - Median end-to-end latency below 5 s on a team laptop (measured: 1.4 s on an RTX 4060 laptop, 3.0 s on an RTX 4050 laptop); cost per query $0 with the local model.
 
