@@ -5,6 +5,7 @@ import json
 
 import altair as alt
 import pandas as pd
+import sqlglot
 import streamlit as st
 
 from turkishql.catalog import GLOSSARY, TABLES
@@ -33,6 +34,17 @@ def get_pipeline() -> Pipeline:
 
 
 # ---------------------------------------------------------------- rendering helpers
+def render_sql(sql: str) -> None:
+    """Format for display only; keep the executed SQL unchanged."""
+    displayed = sql or "-- SQL üretilemedi"
+    if sql:
+        try:
+            displayed = sqlglot.transpile(sql, read="sqlite", write="sqlite", pretty=True)[0]
+        except sqlglot.errors.SqlglotError:
+            pass  # Invalid generated SQL must still be visible in the trace.
+    st.code(displayed, language="sql", wrap_lines=True)
+
+
 def render_chart(res: PipelineResult, df: pd.DataFrame, key: str) -> None:
     spec = res.chart
     if spec is None or spec.kind == "none" or df.empty:
@@ -104,7 +116,7 @@ def render_trace(res: PipelineResult) -> None:
         status = ("❌ doğrulama: " + "; ".join(a.validation_errors)) if a.validation_errors else (
             f"❌ çalıştırma: {a.execution_error}" if a.execution_error else f"✅ {a.row_count} satır")
         st.markdown(f"Deneme {i} · `{a.stage}` · {status}")
-        st.code(a.sql or "(boş)", language="sql")
+        render_sql(a.sql)
     with st.expander("LLM'e gönderilen prompt"):
         for m in res.prompt:
             st.markdown(f"**{m['role']}**")
@@ -117,7 +129,7 @@ def render_result(res: PipelineResult, key: str, compact: bool = False) -> None:
     if res.answer:
         st.info(res.answer)
     st.markdown("**Üretilen SQL**")
-    st.code(res.sql or "-- SQL üretilemedi", language="sql")
+    render_sql(res.sql)
     if not res.ok:
         st.error(f"Sorgu çalıştırılamadı: {res.error}")
         err = res.error or ""
@@ -148,6 +160,7 @@ def render_result(res: PipelineResult, key: str, compact: bool = False) -> None:
 pipeline = get_pipeline()
 st.session_state.setdefault("history", [])
 st.session_state.setdefault("question", EXAMPLES[0])
+st.session_state.setdefault("comparison_results", [])
 
 with st.sidebar:
     st.title("🗄️ TurkishQL")
@@ -189,14 +202,26 @@ with tab_cmp:
     st.subheader("Aynı soruyu farklı yöntemlerle çalıştır")
     cq = st.text_input("Soru", value=st.session_state.question, key="cmp_q")
     chosen = st.multiselect("Yöntemler", list(METHODS), default=["turkishql", "few_shot", "zero_shot"])
-    if st.button("Karşılaştır", type="primary") and cq.strip():
-        cols = st.columns(len(chosen) or 1)
-        for col, m in zip(cols, chosen):
+    if st.button("Karşılaştır", type="primary"):
+        if not cq.strip():
+            st.warning("Karşılaştırmak için bir soru yazın.")
+        elif not chosen:
+            st.warning("En az bir yöntem seçin.")
+        else:
+            results = []
+            for m in chosen:
+                with st.spinner(m):
+                    results.append(pipeline.run(cq, method=m))
+            st.session_state.comparison_results = results
+    saved_results = st.session_state.comparison_results
+    if saved_results:
+        st.caption("Son karşılaştırmanın sonuçları. Yeni soru veya yöntem seçimlerini uygulamak için Karşılaştır’a basın.")
+        cols = st.columns(len(saved_results))
+        for col, r in zip(cols, saved_results):
             with col:
+                m = r.method
                 st.markdown(f"### {m}")
                 st.caption(METHODS[m])
-                with st.spinner(m):
-                    r = pipeline.run(cq, method=m)
                 st.caption(f"{r.timings_ms.get('total', 0) / 1000:.2f} sn · {r.llm_calls} LLM çağrısı · "
                            f"{r.corrections} düzeltme · {r.prompt_tokens + r.completion_tokens} token")
                 render_result(r, key=f"cmp-{m}", compact=True)
