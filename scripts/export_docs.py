@@ -265,9 +265,10 @@ spreadsheet and build a pivot table.</p>
 <p class="note">Same model ({e(meta['model'])}), same {meta['n_questions']} questions, same safety checks ·
 run <code>{e(meta['run_id'])}</code>. EX strict: result set identical to the gold SQL's; relaxed: extra columns allowed.</p>
 {ft_html}
-<p class="ft"><b>Model choice (same pipeline, RTX 4060, 2026-12-03):</b> local 7B 65.0 % · local 3B 65.0 % · Gemini
-free API 71.7 % EX strict. Gemini vs 7B is not significant with TurkishQL (McNemar p = 0.22) but is with plain few-shot
-(65.0 vs 43.3 %, p = 0.004): the pipeline closes the gap → we keep the local 7B (private, $0, 1.4 s median).</p></section>""",
+<p class="ft"><b>Model choice (same pipeline and frozen code, RTX 4060, 2026-12-05):</b> local 7B 65.0 % · local 3B 66.7 % ·
+Gemini free API 73.3 % EX strict. Gemini vs 7B is not significant with TurkishQL (McNemar p = 0.18) but is with plain
+few-shot (63.3 vs 45.0 %, p = 0.035): the pipeline closes the gap → we keep the local 7B (private, $0, 1.4 s median,
+better than 3B on hard questions).</p></section>""",
         # 5 architecture
         f"""<section class="arch"><h2>Technical architecture</h2><div class="cols wide"><div>{FLOW}<p class="note">Full diagram: docs/assets/architecture.png (in the report).</p></div><div>
 <h3>Model</h3>{table(["", ""], [["Name", e(meta['model'])], ["Provider", "Open source (Qwen), served by Ollama"],
