@@ -70,6 +70,13 @@ li small { color:var(--muted); font-size:15px; }
   border-radius:4px; line-height:1.4; }
 .calc td:last-child { width:22%; } .ai td { font-size:13.5px; padding:5px 8px; }
 .ai td:first-child { font-weight:600; white-space:nowrap; }
+.demo h2 { margin-bottom:16px; }
+.shots { display:grid; grid-template-columns:1.15fr 1fr; grid-template-rows:auto auto; gap:12px 22px; }
+.shots figure:first-child { grid-row:1 / span 2; } .shots figure:first-child img { height:452px; }
+.shots figure { margin:0; } .shots img { display:block; width:100%; height:196px; object-fit:contain;
+  object-position:center top; border:1px solid var(--line); border-radius:4px; background:#fff; }
+.shots figcaption { font-size:14px; color:var(--muted); margin-top:6px; line-height:1.35; } .shots figcaption b { color:var(--accent); }
+.demo .note { margin-top:10px; }
 </style></head><body><section data-n="1" class="title"><div class="kicker">SWE015 · Final Project · Topic 6 – Text-to-SQL</div>
 <h1>TurkishQL</h1><p class="sub">From Turkish questions to validated, safe SQL</p>
 <div class="team"><b>SQLinguistics</b> · Group 2</div><div class="members">Ata Sesli, Berke Durdu, Akif Kul, Gabriel Kesler, Mert Can Karataş, Mahmut Örnek, Büşra Ceylan, Aleyna Öner</div>
@@ -88,7 +95,7 @@ spreadsheet and build a pivot table.</p>
 <li>Business terms: <i>ciro</i> (revenue), <i>kâr</i> (profit), <i>sepet ortalaması</i> (avg. basket)</li>
 <li>Relative dates: <i>geçen ay</i> (last month), <i>son 30 gün</i> (last 30 days)</li></ul></div></div></section>
 <section data-n="3"><h2>Literature</h2><table class="lit"><tbody>
-<tr><td>Spider – Yu et al., EMNLP 2018</td><td>Cross-domain Text-to-SQL task and execution-based evaluation</td></tr>
+<tr><td>Spider – Yu et al., EMNLP 2018</td><td>Cross-domain Text-to-SQL task: exact-match evaluation</td></tr>
 <tr><td>BIRD – Li et al., NeurIPS 2023</td><td>Dirty values and external knowledge → our value linking + glossary</td></tr>
 <tr><td>RAT-SQL – Wang et al., ACL 2020</td><td>Schema linking as an explicit step</td></tr>
 <tr><td>DIN-SQL – Pourreza &amp; Rafiei, NeurIPS 2023</td><td>Decomposed prompting + self-correction → our correction loop</td></tr>
@@ -121,16 +128,11 @@ better than 3B on hard questions).</p></section>
 <h3>Safety layers</h3><ul><li>sqlglot AST: one read-only query, table whitelist</li>
 <li>Value validation: does the literal exist in the DB?</li><li>SQLite <code>mode=ro</code> + authorizer + timeout + row limit</li></ul>
 </div></div></section>
-<section data-n="6"><h2>Live demo</h2><div class="cols"><div><h3>Questions (new inputs)</h3><ol>
-<li>Geçen ay şubelere göre ciro <span class="tag">bar chart</span><br><small>Revenue by branch last month</small></li>
-<li>nilufer subesinde gecen ay en cok satilan 3 urun <span class="tag hard">hard: no Turkish characters</span><br>
-<small>Top 3 products in the Nilüfer branch last month</small></li>
-<li>Cheescake'in fiyatı kaç lira? <span class="tag hard">typo</span><br><small>How much is the cheesecake?</small></li>
-<li>Method comparison: TurkishQL vs. few-shot</li></ol></div>
-<div><h3>What is shown</h3><ul><li>Question → generated SQL → result table → chart</li>
-<li>Pipeline steps: linked tables, value matches, correction attempts</li>
-<li>Latency, tokens and cost</li><li>Evaluation tab: measured results</li></ul>
-<p class="cmd"><code>streamlit run app.py</code></p></div></div></section>
+<section data-n="6" class="demo"><h2>Live demo</h2><div class="shots">
+        <figure><img src="../assets/ui_no_turkish_chars.png"><figcaption><b>1</b> Question typed without Turkish characters → SQL, result table, bar chart</figcaption></figure>
+        <figure><img src="../assets/ui_pipeline.png"><figcaption><b>2</b> Pipeline steps: linked tables, value match “Nilüfer Şubesi”, attempts, time, tokens</figcaption></figure>
+        <figure><img src="../assets/ui_compare.png"><figcaption><b>3</b> Method comparison: TurkishQL answers, few-shot is rejected for the unknown value “Nilufer”</figcaption></figure>
+        </div><p class="note">Screenshots from the final code (Büşra Ceylan, 2026-12-05). Live: <code>streamlit run app.py</code>, new questions typed in.</p></section>
 <section data-n="7"><h2>Results</h2><div class="cols"><div><h3>By difficulty (TurkishQL)</h3>
 <table class=""><thead><tr><th>Difficulty</th><th>n</th><th>EX strict %</th><th>relaxed %</th></tr></thead><tbody><tr><td>Easy</td><td>15</td><td><div class="bar"><span style="width:80.0%" class=""></span><b>80.0</b></div></td><td>93.3</td></tr><tr><td>Medium</td><td>27</td><td><div class="bar"><span style="width:77.8%" class=""></span><b>77.8</b></div></td><td>85.2</td></tr><tr><td>Hard</td><td>18</td><td><div class="bar"><span style="width:44.4%" class=""></span><b>44.4</b></div></td><td>61.1</td></tr></tbody></table>
 <h3>Ablation</h3><table class=""><thead><tr><th>Variant</th><th>EX strict %</th><th>Input tokens / q</th><th>Executable %</th></tr></thead><tbody><tr><td>TurkishQL</td><td>68.3</td><td>1392</td><td>100</td></tr><tr><td>TurkishQL − linking (ablation)</td><td>68.3</td><td>1962</td><td>100</td></tr><tr><td>TurkishQL − correction (ablation)</td><td>66.7</td><td>1312</td><td>95</td></tr></tbody></table></div>
@@ -149,7 +151,7 @@ LIMIT 1</pre><p>The model grouped by branch and product but kept a single <code>
 <div><b>3.1 s</b><span>median answer time<br>(p95 9.5 s)</span></div>
 <div><b>$0.00</b><span>cost per query with the local model<br>data never leaves the machine</span></div>
 <div><b>0</b><span>write operations reaching the database<br>(validator + authorizer)</span></div></div>
-<table class="calc"><thead><tr><th>Item</th><th>Calculation</th><th>Value</th></tr></thead><tbody><tr><td>Commercial API (Gemini) cost per query</td><td>free tier of the Gemini API used for our runs (rate-limited, no card)</td><td><b>$0</b></td></tr><tr><td>If the free limits are exceeded (paid tier)</td><td>1349 × $0.30/1M + 96 × $2.50/1M per query · 600 queries/month</td><td><b>$0.00064</b> · $0.39/month</td></tr><tr><td>Manual answering (median, 10 questions; the person had studied the answers, so this is a lower bound)</td><td>110 s → 2.7 s</td><td><b>40× faster</b></td></tr></tbody></table></section>
+<table class="calc"><thead><tr><th>Item</th><th>Calculation</th><th>Value</th></tr></thead><tbody><tr><td>API cost per query</td><td>1392 × $0.3/1M + 76 × $2.5/1M</td><td><b>$0.00061</b></td></tr><tr><td>Monthly (20 questions/day)</td><td>600 × $0.00061</td><td><b>$0.36</b></td></tr><tr><td>Manual answering (median, 10 questions; the person had studied the answers, so this is a lower bound)</td><td>110 s → 2.7 s</td><td><b>40× faster</b></td></tr></tbody></table></section>
 <section data-n="9"><h2>Team and roles</h2><table class="teamt"><thead><tr><th>Member</th><th>Role</th><th>Technical component owned</th><th>Presentation / video</th></tr></thead><tbody><tr><td>Ata Sesli</td><td>Team Leader / Project Manager</td><td>Core TurkishQL pipeline &amp; automatic SQL correction loop (pipeline.py); integration of all components</td><td>Slides 1–2, 9 · Video 0:00–0:15</td></tr><tr><td>Berke Durdu</td><td>Backend Developer</td><td>SQL safety layer: sqlglot validation (validator.py), read-only sandboxed SQLite execution (db.py), FastAPI service (api.py)</td><td>Slide 5 · Video 0:30–0:50</td></tr><tr><td>Akif Kul</td><td>Data Engineer</td><td>Synthetic café-chain database, schema catalog with Turkish synonyms, 60-question test set with gold SQL (seed.py, catalog.py, data/) (also: fine-tuning data generator, LoRA training and base-vs-fine-tuned evaluation - scripts/make_train_set.py, training/, scripts/compare_runs.py)</td><td>Slide 10 (AI usage) · Video: prepares and tests the demo questions</td></tr><tr><td>Gabriel Kesler</td><td>Model / Retrieval Engineer</td><td>Turkish schema &amp; value linking (linking.py, textutil.py); dynamic few-shot retrieval &amp; prompt construction (prompts.py)</td><td>Slide 4 · Video: writes the English narration script</td></tr><tr><td>Mert Can Karataş</td><td>DevOps / Deployment</td><td>Model serving &amp; deployment: LLM client &amp; config, Ollama, Docker (llm.py, config.py, Dockerfile); cost &amp; latency study (gain.py)</td><td>Slide 8 · Video 1:40–2:00</td></tr><tr><td>Mahmut Örnek</td><td>Evaluation &amp; Testing</td><td>Evaluation harness (accuracy, latency, tokens, cost), baseline &amp; ablation runs, unit tests (evaluation/, tests/)</td><td>Slide 7 · Video: editing, 2:00 timing check, evaluation results shown in the video</td></tr><tr><td>Büşra Ceylan</td><td>Frontend / UI Developer</td><td>Streamlit web app &amp; automatic chart selection (app.py, charts.py)</td><td>Slide 6 live demo · Video 0:50–1:40 (records video)</td></tr><tr><td>Aleyna Öner</td><td>Research &amp; Literature</td><td>Few-shot example bank &amp; business glossary (data/examples.jsonl, GLOSSARY); architecture diagram &amp; slide export (scripts/export_docs.py)</td><td>Slide 3 · Video 0:15–0:30</td></tr></tbody></table>
 <p class="note">Every member owns a technical component; the table matches the shared Excel exactly.</p></section>
 <section data-n="10"><h2>AI usage</h2>
