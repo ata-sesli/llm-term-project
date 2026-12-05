@@ -69,8 +69,8 @@ On Colab all steps are in `training/colab_train.ipynb`.
 
 ## 6. Results and model
 
-- Base vs fine-tuned (TurkishQL method, 60 questions): 66.7 → 68.3 % strict, 78.3 → 83.3 % relaxed; 6 questions
-  fixed, 5 broken, McNemar p = 1.0 (not significant). Write-up: `docs/FINETUNE_RESULTS.md`, full comparison:
+- Base vs fine-tuned (TurkishQL method, 60 questions): 66.7 → 68.3 % strict, 78.3 → 83.3 % relaxed; 5 questions
+  fixed, 4 broken (frozen code `59b3c56`, A100 80 GB, 2026-12-05), McNemar p = 1.0 (not significant). Write-up: `docs/FINETUNE_RESULTS.md`, full comparison:
   `results/finetune_comparison.md`.
 - Adapter: https://huggingface.co/akifkulll/turkishql-qwen2.5-coder-7b-lora (weights are never committed, R8).
 - Optional, for a laptop demo: convert `merged/` to GGUF with llama.cpp and load it in Ollama.
