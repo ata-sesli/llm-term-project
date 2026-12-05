@@ -2,7 +2,7 @@
 
 **Group No:** 2 · **Team:** SQLinguistics · **Topic:** 6 - Natural-Language Data Analysis (Text-to-SQL)
 **Members (name - student ID):** Ata Sesli - 2309011010; Berke Durdu - 2309111017; Akif Kul - 220901590; Gabriel Kesler - 2309111041; Mert Can Karataş - 220901554; Mahmut Örnek - 220901545; Büşra Ceylan - 2309111011; Aleyna Öner - 2309111078
-**Repository:** https://github.com/ata-sesli/llm-term-project · **Video:** ⟨YouTube unlisted / Drive link⟩
+**Repository:** https://github.com/ata-sesli/llm-term-project · **Video:** https://drive.google.com/file/d/1nJ4yERA09K49f9YaBQHE-bQ1F4RpkCC8/view?usp=sharing
 
 ---
 
