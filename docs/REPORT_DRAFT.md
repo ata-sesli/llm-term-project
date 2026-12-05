@@ -30,12 +30,14 @@ definition.
 
 ## 2. Literature Review
 
-Eleven sources, every one opened and checked (authors, venue, year) on arXiv, the ACL Anthology, the PVLDB, NeurIPS
-and ICLR proceedings pages on 2026-12-03 (R4); [11] from the ITU research portal and the authors' repository. Numbers in brackets refer to section 9.
+Eleven sources, every one opened and checked (title, authors, venue, year, pages) on arXiv, the ACL Anthology, the
+PVLDB, NeurIPS and ICLR proceedings pages and the ITU / Işık University research portals on 2026-12-03 and again on
+2026-12-05 (R4). Numbers in brackets refer to section 9.
 
 **Benchmarks and the task.** Spider [1] defined cross-domain Text-to-SQL: a model must answer questions over
-databases it has never seen, and is scored by exact match and by execution of the predicted query. TurkishQL keeps
-the execution-based view (our EX strict / relaxed metrics compare result sets, not SQL strings). BIRD [2] moved the
+databases it has never seen; the paper scores the predicted SQL by exact (component) match and leaves execution
+accuracy out of its first version. TurkishQL scores by execution instead, as BIRD does (our EX strict / relaxed
+metrics compare result sets, not SQL strings), because two different SQL strings can give the same correct answer. BIRD [2] moved the
 task closer to real business databases: large, dirty values and questions that need external knowledge such as the
 definition of a business term. These are exactly our problems (*Nilüfer Şubesi* vs *nilufer subesi*, *ciro*, *kâr*),
 which is why TurkishQL links values against the database and adds a business glossary to the prompt.
@@ -46,8 +48,8 @@ itself because it is not about our café-chain schema.
 
 **Schema linking.** RAT-SQL [3] encodes the question and the schema jointly with relation-aware self-attention, so
 that explicit links between question words and tables/columns guide the parser. Lei et al. [4] re-examined schema
-linking on Spider and showed that it is a major source of errors and that good linking improves accuracy. TurkishQL
-does linking as an explicit, inspectable step before the LLM (Turkish synonyms, suffix-tolerant matching, value
+linking on Spider and showed that with good linking even a simple model does well, so that linking is the crux of the task and most
+remaining errors come from noise in the dataset. TurkishQL does linking as an explicit, inspectable step before the LLM (Turkish synonyms, suffix-tolerant matching, value
 linking) and measures its effect with an ablation (`turkishql_no_linking`).
 
 **Prompting large language models.** Rajkumar et al. [8] showed that an LLM prompted with the database schema can
@@ -465,8 +467,7 @@ component.
     https://arxiv.org/abs/2409.12186
 11. A. B. Kanburoğlu, F. B. Tek. "TUR2SQL: A Cross-Domain Turkish Dataset For Text-to-SQL." *8th International
     Conference on Computer Science and Engineering (UBMK 2023)*, IEEE, pp. 206–211.
-    https://doi.org/10.1109/UBMK59864.2023.10286686 ⟨details taken from the ITU research portal and the authors'
-    GitHub citation; open the IEEE Xplore page once before submitting⟩
+    https://doi.org/10.1109/UBMK59864.2023.10286686
 
 Software and data: Streamlit, sqlglot, SQLite, Ollama, vLLM, Hugging Face PEFT; the database is synthetic
 (`turkishql/seed.py`), no external dataset is used.
@@ -489,3 +490,4 @@ Software and data: Streamlit, sqlglot, SQLite, Ollama, vLLM, Hugging Face PEFT; 
 | Claude (Claude Code) | Installed Ollama, ran the 7B / 3B / Gemini evaluations, added the `LLM_MAX_RETRIES` setting, wrote the manual-timing stopwatch script, took the UI screenshots, updated the architecture diagram and drafted the model-choice and gain-and-value text; before the manual timing it explained the reference SQL of the timed questions to Mert Can, which is why the manual times are reported as a lower bound (section 6) | `turkishql/llm.py`, `turkishql/config.py`, `scripts/manual_timing.py`, `data/manual_timing.csv`, `docs/`, `results/`, report sections 3, 6 | Mert Can Karataş | Every number in the report and on slide 8 cross-checked against `results/*.json` (and recomputed with `gain.py` / `compare_runs.py`); the manual times were measured by Mert Can himself (the script only runs the clock and checks the result); screenshots taken from the running app; text read and approved by Mert Can |
 | `qwen2.5-coder:7b` via Ollama | Runtime component of the product: generates SQL, corrections, summaries | `turkishql/llm.py` | - | Measured by execution accuracy on the 60-question test set |
 | Claude (Claude Code) | Compared the repository, report and slides with the assignment brief requirement by requirement; filled in student IDs from the team role table, checked the 10 candidate papers and found the Turkish source (TUR2SQL) via arXiv, ACL Anthology, PVLDB and NeurIPS/ICLR proceedings pages and the ITU research portal, drafted the literature review, reference list and user-interface description | `docs/REPORT_DRAFT.md` sections 2, 4 (UI), 5, 8, 9; `docs/team.csv`, `docs/slides/`, `README.md` | Mert Can Karataş | Each reference checked on its publisher / arXiv / DOI page (details copied from there, none from memory); UI description compared with the running app; every fix re-checked with the 29 unit tests, slides re-generated and viewed page by page; changes read and approved by Mert Can |
+| Claude (claude.ai) | Checked all literature sources again (including the IEEE Xplore page of [11]) and corrected the Spider [1] and Lei et al. [4] sentences after comparing them with the papers | `docs/REPORT_DRAFT.md` section 2; references in section 9 (checked; internal note removed from [11]) | Aleyna Öner | Every reference opened by Aleyna on its publisher / ACL Anthology / IEEE Xplore / arXiv page; the corrected sentences compared with the papers' abstracts and the Spider evaluation section; changes read and approved by Aleyna |
