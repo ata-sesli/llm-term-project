@@ -25,9 +25,14 @@ flowchart TD
         CH --> S{{9 - Optional answer summary<br/>LLM}}
     end
 
-    G -.->|OpenAI-compatible HTTP| M[(Product LLM - local GPU<br/>Ollama on localhost<br/>qwen2.5-coder:7b · open source Apache-2.0<br/>4-bit Q4_K_M GGUF)]
+        G -.->|OpenAI-compatible HTTP| M[(Product LLM - local GPU<br/>qwen2.5-coder:7b · Alibaba Qwen<br/>open source Apache-2.0 · Ollama<br/>4-bit Q4_K_M GGUF · team laptop)]
     S -.-> M
-    G -.->|same interface, set in .env| GM[(Optional commercial API - cloud<br/>Google Gemini gemini-flash-lite-latest<br/>provider-managed precision<br/>measured alternative only)]
+    subgraph Alt["Measured alternatives - same interface, chosen in .env, not used in the product"]
+        M3[(Smaller local model<br/>qwen2.5-coder:3b · Alibaba Qwen<br/>open source · Ollama<br/>4-bit Q4_K_M GGUF · laptop GPU)]
+        GM[(Commercial API<br/>gemini-flash-lite-latest · Google<br/>commercial, free tier<br/>provider-managed precision · Google cloud)]
+        FT[(Fine-tuned model<br/>Qwen2.5-Coder-7B-Instruct + team LoRA<br/>open source, adapter on Hugging Face<br/>bf16 · vLLM on Colab A100 40 GB)]
+    end
+    G -.->|same OpenAI-compatible HTTP| Alt
     API[Optional REST API<br/>api.py - FastAPI] --> P
     S --> UI
     UI -->|question, SQL, result table, chart, trace| U
