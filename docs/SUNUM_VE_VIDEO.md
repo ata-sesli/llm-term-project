@@ -40,6 +40,36 @@ Gerekiyorsa metni `scripts/export_docs.py` içinde düzenleyin; PDF'i her seferi
 - [ ] Değerlendirme en az bir kez tam çalıştırıldı ve "Değerlendirme" sekmesinde görünüyor
 - [ ] İnternet kesilirse: yerel Ollama modeli internetsiz çalışır
 
+## Sessiz video: görüntü zamanlaması
+
+Dosya: `TurkishQL_video_silent.mp4` (repoda değil; `scripts/video/` ile üretilir) · 1920×1080 · 30 fps · tam 120 sn · sessiz (boş ses kanalı var, kayıtlar üstüne konur).
+Slaytlardaki sayılar final çalıştırmadan: `results/20261205-154140-final`.
+
+| Süre | Konuşan | Ekranda |
+|---|---|---|
+| 0:00–0:05 | Ata | Slayt 1 – başlık, takım, grup |
+| 0:05–0:15 | Ata | Slayt 2 – problem ve hedef kullanıcı |
+| 0:15–0:22 | Aleyna | Slayt 3 – literatür |
+| 0:22–0:30 | Aleyna | Slayt 4 – alternatif yöntemler (TurkishQL 68.3 vs few-shot 43.3) |
+| 0:30–0:50 | Berke | Slayt 5 – mimari akış ve güvenlik katmanları |
+| 0:50–1:40 | Büşra | Canlı demo (gerçek uygulama kaydı) |
+| 1:40–2:00 | Mert Can | Slayt 8 – kazanç ve değer |
+
+### Demo içi (0:50–1:40)
+
+Modelin cevap beklediği kısımlar 8× hızlandırıldı; o sırada sağ üstte "waiting for the model (8x)" yazıyor.
+
+| Süre (yaklaşık) | Ekranda |
+|---|---|
+| 0:50–0:56 | Yeni soru 1 yazılıyor: "Geçen ay şubelere göre ciro" → bekleme (8×) |
+| 0:56–1:05 | Türkçe özet, üretilen SQL, sonuç tablosu ve çubuk grafik |
+| 1:05–1:11 | Zor soru (Türkçe karakter yok) yazılıyor: "kadikoy subesinde gecen ay en cok satilan 3 urun" → bekleme (8×) |
+| 1:11–1:23 | Doğru cevap (Hindi Füme Sandviç, Türk Kahvesi, Sıcak Çikolata) + "Pipeline adımları": "kadikoy" → `Kadıköy Şubesi` değer eşleşmesi |
+| 1:23–1:30 | "Yöntem karşılaştırma" sekmesinde aynı zor soru → bekleme (8×) |
+| 1:30–1:40 | Yan yana sonuç: TurkishQL doğru; few-shot "'Kadıköy' değeri name kolonunda yok" hatası verir; zero-shot yanlış ayı (Kasım) alır |
+
+Anlatım ipucu (Büşra): ödev "en az iki yeni girdi, biri zor durum" istiyor; ikisi de test setinde ve örnek sorularda olmayan yeni sorular, zor durum Türkçe karaktersiz yazım.
+
 ## Anlatım metinleri (İngilizce)
 
 ### 0:30–0:50 · Architecture — Berke
