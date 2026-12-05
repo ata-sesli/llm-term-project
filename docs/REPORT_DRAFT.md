@@ -89,18 +89,18 @@ services, see their notes).
 
 | Approach | EX strict % | EX relaxed % | p50 latency (s) | LLM calls / q | Cost / q | Privacy | Implementation effort |
 |---|---|---|---|---|---|---|---|
-| Zero-shot prompting (`zero_shot`) | 26.7 | 31.7 | 2.16 | 1.0 | $0 (local) | data stays local | very low |
-| Static few-shot (`few_shot`, our previous system) | 41.7 | 53.3 | 2.23 | 1.0 | $0 (local) | data stays local | low |
-| Translate to English, then few-shot (`translate_en`) | 31.7 | 41.7 | 2.66 | 2.0 | $0 (local) | data stays local | low |
-| **TurkishQL** (linking + glossary + dynamic few-shot + validation + correction) | **66.7** | **78.3** | 3.05 | 1.05 | $0 (local) | data stays local | medium |
-| TurkishQL without linking (ablation) | 66.7 | 78.3 | 2.96 | 1.08 | $0 (local) | - | - |
-| TurkishQL without correction (ablation) | 63.3 | 73.3 | 2.91 | 1.0 | $0 (local) | - | - |
+| Zero-shot prompting (`zero_shot`) | 26.7 | 31.7 | 2.06 | 1.0 | $0 (local) | data stays local | very low |
+| Static few-shot (`few_shot`, our previous system) | 43.3 | 55.0 | 2.13 | 1.0 | $0 (local) | data stays local | low |
+| Translate to English, then few-shot (`translate_en`) | 31.7 | 41.7 | 2.55 | 2.0 | $0 (local) | data stays local | low |
+| **TurkishQL** (linking + glossary + dynamic few-shot + validation + correction) | **68.3** | **80.0** | 3.08 | 1.05 | $0 (local) | data stays local | medium |
+| TurkishQL without linking (ablation) | 68.3 | 81.7 | 2.96 | 1.08 | $0 (local) | - | - |
+| TurkishQL without correction (ablation) | 66.7 | 76.7 | 3.03 | 1.0 | $0 (local) | - | - |
 | TurkishQL with `qwen2.5-coder:3b` (smaller local model)† | 65.0 | 76.7 | 0.69 | 1.03 | $0 (local) | data stays local | very low (other model tag) |
 | TurkishQL with Gemini API (`gemini-flash-lite-latest`)† | 71.7 | 86.7 | 3.21 | 1.02 | $0 free tier / paid per token | schema, values and question sent to Google | very low (3 lines in `.env`) |
 | TurkishQL + LoRA fine-tuned Qwen2.5-Coder-7B (1,285 synthetic pairs)* | 68.3 (base 66.7) | 83.3 (base 78.3) | 0.88 (A100) | 1.10 | $0 inference; ~15 min A100 training | data stays local | high (data generator + GPU) |
 
-*Measured on 2026-11-28 with `qwen2.5-coder:7b` (Q4_K_M) via Ollama on a laptop RTX 4050 6 GB, 60 questions,
-run `results/20261128-174219-qwen7b-v2`.*
+*First six rows: final run of 2026-12-05 with `qwen2.5-coder:7b` (Q4_K_M) via Ollama on a laptop RTX 4050 6 GB,
+60 questions, frozen code `59b3c56`, run `results/20261205-154140-final`.*
 
 *†Measured on 2026-12-03 on an RTX 4060 laptop GPU (local models) and the Gemini free tier; see "Model choice" below. On the same machine and day the 7B model scored 65.0 / 76.7 % with TurkishQL.*
 
@@ -108,6 +108,25 @@ run `results/20261128-174219-qwen7b-v2`.*
 vLLM, bf16, adapter loaded with `--enable-lora`), runs `results/20261202-225350-base7b` and
 `results/20261202-225015-ft7b`; comparison in `results/finetune_comparison.md`. The difference is not significant
 (McNemar p = 1.0). Details: `docs/FINETUNE_RESULTS.md`.*
+
+Observations (final run, question-level differences and McNemar tests on the 60 questions):
+- **The pipeline is what helps, not a single component.** TurkishQL beats our previous static few-shot design by
+  25.0 points (68.3 vs 43.3 %; 16 questions only TurkishQL gets right, 1 only few-shot, p < 0.001) and zero-shot by
+  41.6 points. The gap is largest on hard questions (44.4 % vs 16.7 % and 5.6 %) and on Turkish-specific
+  categories: questions with typos 100 % vs 0 % for all prompting baselines, business-glossary questions 66.7 % vs
+  16.7 %, value linking 66.7 % vs 16.7 %.
+- **Translating to English first is the worst prompting option for Turkish data** (31.7 %, below plain few-shot):
+  the translation changes values such as branch names and payment methods that must appear in the SQL literally.
+- **Schema linking does not change accuracy on our 7-table schema** (68.3 % with and without it; each variant wins
+  two questions, p = 1.0), but it cuts the prompt from 1,962 to 1,392 input tokens per question (−29 %). We count
+  it as a cost and scaling gain, not an accuracy gain; it matters more for larger schemas.
+- **The correction loop mainly prevents broken queries.** Without it 3 of 60 queries do not run (executable 95 %);
+  with it all run (100 %). Its accuracy effect is one question (q31, 66.7 → 68.3 %, p = 1.0): without the loop the
+  first query used a value that does not exist and was rejected, while in the full run the first query was already
+  correct. The three repaired queries in the full run (q20, q52, q56) ran after repair but were still wrong.
+- **Known linking gaps** (reported by the team, not fixed because the code was frozen for the final run; see
+  section 7): the word "harcama" (spending) is not a glossary trigger, a misspelled category or product synonym
+  does not bring its table into the prompt, and "en çok maaş alan kasiyer" does not link the branches table.
 
 **Fine-tuning (alternative, measured).** Owner: Akif Kul. 1,427 synthetic Turkish question–SQL pairs (1,285 train /
 142 validation) were generated by `scripts/make_train_set.py` from 80 templates (14 categories) filled with real
@@ -146,9 +165,9 @@ Findings:
   (71.7 vs 65.0 %; Gemini alone right on 5 questions, the 7B model alone on 1) and is not significant (p = 0.22).
 - **3B vs 7B.** The 3B model reaches the same overall accuracy as the 7B model with TurkishQL (65.0 %, 3 questions
   won and 3 lost, p = 1.0) at half the latency, but it is weaker on hard questions (22.2 vs 33.3 %).
-- The 7B model scored 66.7 % on the team laptop (RTX 4050, 2026-11-28) and 65.0 % here (one question differs):
-  runs at temperature 0 are not bit-identical across GPUs and Ollama versions, so differences of one question
-  are noise.
+- The 7B model scored 68.3 % in the final run on the team laptop (RTX 4050, 2026-12-05) and 65.0 % here (two
+  questions net): runs at temperature 0 are not bit-identical across GPUs and Ollama versions, so differences
+  of one or two questions are noise.
 
 **Justification.** We keep the local open-source `qwen2.5-coder:7b` with the TurkishQL pipeline as the product
 default. (1) *Privacy:* a business's sales data, customer values and schema never leave its machine, while an API
@@ -161,7 +180,7 @@ are the ones a business owner cannot answer alone, and its 1.4 s median is fast 
 one that accepts sending data to a cloud provider, can switch to Gemini by changing three lines in `.env`.
 Fine-tuning gave +1.7 points strict / +5.0 relaxed, within noise on 60 questions (one net question), at the cost of
 a data generator and GPU training. We therefore keep the base model with the TurkishQL pipeline as the product;
-the pipeline moves the same model from 23–27 % (zero-shot) to 67 %, fine-tuning adds 1–2 points on top.
+the pipeline moves the same model from 23–27 % (zero-shot) to 68 %, fine-tuning adds 1–2 points on top.
 
 ## 4. Technical Architecture
 
