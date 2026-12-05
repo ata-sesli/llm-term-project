@@ -1,0 +1,143 @@
+{
+  "meta": {
+    "run_id": "20261205-195744-retry-q18-gemini",
+    "model": "gemini-flash-lite-latest",
+    "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+    "n_questions": 1,
+    "methods": [
+      "turkishql"
+    ],
+    "reference_date": "2026-11-30",
+    "price_in": 0.0,
+    "price_out": 0.0,
+    "wall_time_s": 2.0
+  },
+  "records": [
+    {
+      "id": "q18",
+      "method": "turkishql",
+      "difficulty": "medium",
+      "category": "group by",
+      "question": "Kategori başına ürün sayısı",
+      "gold_sql": "SELECT c.name, COUNT(p.product_id) FROM categories c LEFT JOIN products p ON p.category_id = c.category_id GROUP BY c.name",
+      "pred_sql": "SELECT c.name AS kategori, COUNT(p.product_id) AS urun_sayisi FROM categories c LEFT JOIN products p ON c.category_id = p.category_id GROUP BY c.category_id, c.name ORDER BY urun_sayisi DESC",
+      "executable": true,
+      "error": null,
+      "ex_strict": true,
+      "ex_relaxed": true,
+      "corrections": 0,
+      "attempts": [
+        {
+          "sql": "SELECT c.name AS kategori, COUNT(p.product_id) AS urun_sayisi FROM categories c LEFT JOIN products p ON c.category_id = p.category_id GROUP BY c.category_id, c.name ORDER BY urun_sayisi DESC",
+          "stage": "generation",
+          "validation_errors": [],
+          "execution_error": null,
+          "row_count": 6
+        }
+      ],
+      "latency_ms": 2050.3525999956764,
+      "llm_calls": 1,
+      "prompt_tokens": 1175,
+      "completion_tokens": 64,
+      "cost_usd": 0.0,
+      "pred_rows_preview": [
+        [
+          "Sıcak İçecekler",
+          9
+        ],
+        [
+          "Soğuk İçecekler",
+          6
+        ],
+        [
+          "Tatlılar",
+          6
+        ],
+        [
+          "Fırın Ürünleri",
+          6
+        ],
+        [
+          "Sandviçler",
+          5
+        ]
+      ],
+      "gold_rows_preview": [
+        [
+          "Fırın Ürünleri",
+          6
+        ],
+        [
+          "Paketli Ürünler",
+          3
+        ],
+        [
+          "Sandviçler",
+          5
+        ],
+        [
+          "Soğuk İçecekler",
+          6
+        ],
+        [
+          "Sıcak İçecekler",
+          9
+        ]
+      ]
+    }
+  ],
+  "summary": {
+    "overall": {
+      "turkishql": {
+        "n": 1,
+        "ex_strict": 100.0,
+        "ex_relaxed": 100.0,
+        "executable": 100.0,
+        "avg_corrections": 0.0,
+        "fixed_by_correction": 0,
+        "latency_p50_ms": 2050.0,
+        "latency_p95_ms": 2050.0,
+        "avg_llm_calls": 1.0,
+        "avg_prompt_tokens": 1175.0,
+        "avg_completion_tokens": 64.0,
+        "avg_cost_usd": 0.0
+      }
+    },
+    "by_difficulty": {
+      "turkishql": {
+        "medium": {
+          "n": 1,
+          "ex_strict": 100.0,
+          "ex_relaxed": 100.0,
+          "executable": 100.0,
+          "avg_corrections": 0.0,
+          "fixed_by_correction": 0,
+          "latency_p50_ms": 2050.0,
+          "latency_p95_ms": 2050.0,
+          "avg_llm_calls": 1.0,
+          "avg_prompt_tokens": 1175.0,
+          "avg_completion_tokens": 64.0,
+          "avg_cost_usd": 0.0
+        }
+      }
+    },
+    "by_category": {
+      "turkishql": {
+        "group by": {
+          "n": 1,
+          "ex_strict": 100.0,
+          "ex_relaxed": 100.0,
+          "executable": 100.0,
+          "avg_corrections": 0.0,
+          "fixed_by_correction": 0,
+          "latency_p50_ms": 2050.0,
+          "latency_p95_ms": 2050.0,
+          "avg_llm_calls": 1.0,
+          "avg_prompt_tokens": 1175.0,
+          "avg_completion_tokens": 64.0,
+          "avg_cost_usd": 0.0
+        }
+      }
+    }
+  }
+}
