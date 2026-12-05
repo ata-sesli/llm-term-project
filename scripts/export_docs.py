@@ -250,7 +250,7 @@ spreadsheet and build a pivot table.</p>
 <li>Relative dates: <i>geçen ay</i> (last month), <i>son 30 gün</i> (last 30 days)</li></ul></div></div></section>""",
         # 3 literature
         """<section><h2>Literature</h2><table class="lit"><tbody>
-<tr><td>Spider – Yu et al., EMNLP 2018</td><td>Cross-domain Text-to-SQL task and execution-based evaluation</td></tr>
+<tr><td>Spider – Yu et al., EMNLP 2018</td><td>Cross-domain Text-to-SQL task: exact-match evaluation</td></tr>
 <tr><td>BIRD – Li et al., NeurIPS 2023</td><td>Dirty values and external knowledge → our value linking + glossary</td></tr>
 <tr><td>RAT-SQL – Wang et al., ACL 2020</td><td>Schema linking as an explicit step</td></tr>
 <tr><td>DIN-SQL – Pourreza &amp; Rafiei, NeurIPS 2023</td><td>Decomposed prompting + self-correction → our correction loop</td></tr>
@@ -278,16 +278,11 @@ better than 3B on hard questions).</p></section>""",
 <li>Value validation: does the literal exist in the DB?</li><li>SQLite <code>mode=ro</code> + authorizer + timeout + row limit</li></ul>
 </div></div></section>""",
         # 6 demo
-        """<section><h2>Live demo</h2><div class="cols"><div><h3>Questions (new inputs)</h3><ol>
-<li>Geçen ay şubelere göre ciro <span class="tag">bar chart</span><br><small>Revenue by branch last month</small></li>
-<li>nilufer subesinde gecen ay en cok satilan 3 urun <span class="tag hard">hard: no Turkish characters</span><br>
-<small>Top 3 products in the Nilüfer branch last month</small></li>
-<li>Cheescake'in fiyatı kaç lira? <span class="tag hard">typo</span><br><small>How much is the cheesecake?</small></li>
-<li>Method comparison: TurkishQL vs. few-shot</li></ol></div>
-<div><h3>What is shown</h3><ul><li>Question → generated SQL → result table → chart</li>
-<li>Pipeline steps: linked tables, value matches, correction attempts</li>
-<li>Latency, tokens and cost</li><li>Evaluation tab: measured results</li></ul>
-<p class="cmd"><code>streamlit run app.py</code></p></div></div></section>""",
+        """<section class="demo"><h2>Live demo</h2><div class="shots">
+        <figure><img src="../assets/ui_no_turkish_chars.png"><figcaption><b>1</b> Question typed without Turkish characters → SQL, result table, bar chart</figcaption></figure>
+        <figure><img src="../assets/ui_pipeline.png"><figcaption><b>2</b> Pipeline steps: linked tables, value match “Nilüfer Şubesi”, attempts, time, tokens</figcaption></figure>
+        <figure><img src="../assets/ui_compare.png"><figcaption><b>3</b> Method comparison: TurkishQL answers, few-shot is rejected for the unknown value “Nilufer”</figcaption></figure>
+        </div><p class="note">Screenshots from the final code (Büşra Ceylan, 2026-12-05). Live: <code>streamlit run app.py</code>, new questions typed in.</p></section>""",
         # 7 results
         f"""<section><h2>Results</h2><div class="cols"><div><h3>By difficulty (TurkishQL)</h3>
 {table(["Difficulty", "n", "EX strict %", "relaxed %"], diff_rows)}
@@ -394,6 +389,13 @@ li small { color:var(--muted); font-size:15px; }
   border-radius:4px; line-height:1.4; }
 .calc td:last-child { width:22%; } .ai td { font-size:13.5px; padding:5px 8px; }
 .ai td:first-child { font-weight:600; white-space:nowrap; }
+.demo h2 { margin-bottom:16px; }
+.shots { display:grid; grid-template-columns:1.15fr 1fr; grid-template-rows:auto auto; gap:12px 22px; }
+.shots figure:first-child { grid-row:1 / span 2; } .shots figure:first-child img { height:452px; }
+.shots figure { margin:0; } .shots img { display:block; width:100%; height:196px; object-fit:contain;
+  object-position:center top; border:1px solid var(--line); border-radius:4px; background:#fff; }
+.shots figcaption { font-size:14px; color:var(--muted); margin-top:6px; line-height:1.35; } .shots figcaption b { color:var(--accent); }
+.demo .note { margin-top:10px; }
 """
 
 
