@@ -21,7 +21,7 @@ SQL, the result table and a chart.
 **Success criteria.**
 - Execution accuracy (strict) on our 60-question Turkish test set higher than every baseline (measured: 68.3 % vs. 43.3 % for the best baseline, final run `results/20261205-154140-final`).
 - No write operation can ever reach the database (validator + read-only connection + authorizer).
-- Median end-to-end latency below 5 s on a team laptop (measured: 1.4 s on an RTX 4060 laptop, 3.0 s on an RTX 4050 laptop); cost per query $0 with the local model.
+- Median end-to-end latency below 5 s on a team laptop (measured: 1.4 s on an RTX 4060 laptop, 3.1 s on an RTX 4050 laptop in the final run); cost per query $0 with the local model.
 
 **Why Turkish is hard for Text-to-SQL.** Agglutinative morphology (*şubelerimizdeki*, *kartıyla*), the dotted/dotless
 i (`LOWER('İSTANBUL')` is wrong in SQLite), users typing without Turkish characters (*nilufer subesi*), Turkish
